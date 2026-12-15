@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css?v=5" />
-  <link rel="stylesheet" href="css/main.css?v=5" />
+  <link rel="stylesheet" href="css/theme.css?v=6" />
+  <link rel="stylesheet" href="css/main.css?v=6" />
 </head>
 <body>
   <div id="app" class="chassis">
@@ -24,7 +24,7 @@
       <div class="menu-hero-frame">
         <div class="menu-hero" style="background-image: url('assets/banners/factory.jpg')">
           <div class="menu-hero-overlay">
-            <div class="menu-tag pixel">VER 0.3.1 // ЗАВОД</div>
+            <div class="menu-tag pixel">VER 0.3.2 // ЗАВОД</div>
             <h1 class="menu-title pixel">СИМУЛЯТОР<br/>ЗАВОДЧАНИНА</h1>
             <p class="menu-sub">От ученика слесаря до начальника цеха</p>
           </div>
@@ -87,10 +87,10 @@
           <span id="ui-clock" class="clock-badge pixel">06:00</span>
         </div>
         <div class="quick-stats">
-          <div class="q-stat" title="Здоровье"><span>❤️</span><div class="bar"><div id="bar-health" class="fill health"></div></div></div>
-          <div class="q-stat" title="Энергия"><span>⚡</span><div class="bar"><div id="bar-energy" class="fill energy"></div></div></div>
-          <div class="q-stat" title="Настроение"><span>🧠</span><div class="bar"><div id="bar-mood" class="fill mood"></div></div></div>
-          <div class="q-stat" title="Алкоголь"><span>🍺</span><div class="bar"><div id="bar-alcohol" class="fill alcohol"></div></div></div>
+          <div class="q-stat" title="Здоровье"><span>❤️</span><div class="bar"><div id="bar-health" class="fill health"></div></div><span id="val-health" class="q-val">90</span></div>
+          <div class="q-stat" title="Энергия"><span>⚡</span><div class="bar"><div id="bar-energy" class="fill energy"></div></div><span id="val-energy" class="q-val">85</span></div>
+          <div class="q-stat" title="Настроение"><span>🧠</span><div class="bar"><div id="bar-mood" class="fill mood"></div></div><span id="val-mood" class="q-val">75</span></div>
+          <div class="q-stat" title="Алкоголь"><span>🍺</span><div class="bar"><div id="bar-alcohol" class="fill alcohol"></div></div><span id="val-alcohol" class="q-val">10</span></div>
         </div>
         <div id="ui-statuses" class="status-strip"></div>
       </header>
@@ -212,6 +212,6 @@
     </div>
   </div>
 
-  <script src="js/main.js?v=5"></script>
+  <script src="js/main.js?v=6"></script>
 </body>
 </html>
