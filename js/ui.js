@@ -191,4 +191,4 @@ export function renderGameOver() {
   document.getElementById('go-title').textContent = state.gameOver.title;
   document.getElementById('go-desc').textContent = state.gameOver.desc;
   document.getElementById('go-summary').textContent = `Прожито дней: ${state.dayCount} · Денег: ${state.stats.money} ₽`;
-}
+} 
