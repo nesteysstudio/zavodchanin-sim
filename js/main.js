@@ -1,38 +1,72 @@
-import { data, loadGame, resetGame, exportSave, importSave } from './state.js';
-import { runCurrentPhase } from './loop.js';
+import { data, hasSave, loadSavedGame, startNewGame } from './state.js';
+import { advanceTime } from './loop.js';
+import { showScreen, renderFactories, renderGameScreen } from './ui.js';
 
 async function loadJSON(path) {
-  const res = await fetch(path);
-  return res.json();
+  return (await fetch(path)).json();
 }
 
 async function init() {
-  // Инициализация Telegram Mini App
   const tg = window.Telegram?.WebApp;
   if (tg) {
     tg.ready();
     tg.expand();
   }
 
-  // Загрузка всех данных из JSON
-  const [config, jobs, statuses, weekendActions, events] = await Promise.all([
+  const [config, factories, characters, statuses] = await Promise.all([
     loadJSON('./data/config.json'),
-    loadJSON('./data/jobs.json'),
-    loadJSON('./data/statuses.json'),
-    loadJSON('./data/weekend_actions.json'),
-    loadJSON('./data/events.json')
+    loadJSON('./data/factories.json'),
+    loadJSON('./data/characters.json'),
+    loadJSON('./data/statuses.json')
   ]);
+  Object.assign(data, { config, factories, characters, statuses });
 
-  Object.assign(data, { config, jobs, statuses, weekendActions, events });
+  const btnContinue = document.getElementById('btn-menu-continue');
+  btnContinue.disabled = !hasSave();
 
-  loadGame(config);
-  setupUIHandlers(config);
-  runCurrentPhase();
-}
+  btnContinue.addEventListener('click', () => {
+    if (loadSavedGame()) {
+      showScreen('screen-game');
+      renderGameScreen();
+    }
+  });
 
-function setupUIHandlers(config) {
-  // Переключение вкладок
-  document.querySelectorAll('.nav-btn').forEach(btn => {
+  document.getElementById('btn-menu-new').addEventListener('click', () => {
+    showScreen('screen-intro');
+  });
+
+  document.getElementById('btn-intro-next').addEventListener('click', () => {
+    renderFactories((factory) => {
+      startNewGame(config, factory);
+      btnContinue.disabled = false;
+      showScreen('screen-game');
+      renderGameScreen();
+    });
+    showScreen('screen-jobs');
+  });
+
+  const infoModal = document.getElementById('info-modal');
+  document.getElementById('btn-menu-settings').addEventListener('click', () => {
+    document.getElementById('info-modal-title').textContent = 'Настройки';
+    document.getElementById('info-modal-body').innerHTML =
+      '<p class="muted">Звук и выбор языка появятся в следующих обновлениях.</p>';
+    infoModal.classList.remove('hidden');
+  });
+
+  document.getElementById('btn-menu-about').addEventListener('click', () => {
+    document.getElementById('info-modal-title').textContent = 'О игре';
+    document.getElementById('info-modal-body').innerHTML =
+      '<p><strong>Симулятор заводчанина</strong><br/>Версия: 0.2 MVP<br/>Разработчик: Indie Factory Dev</p>';
+    infoModal.classList.remove('hidden');
+  });
+
+  document.getElementById('btn-info-close').addEventListener('click', () => {
+    infoModal.classList.add('hidden');
+  });
+
+  document.getElementById('btn-advance-time').addEventListener('click', advanceTime);
+
+  document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
@@ -41,43 +75,11 @@ function setupUIHandlers(config) {
     });
   });
 
-  // Экспорт сохранения
-  document.getElementById('btn-export').addEventListener('click', async () => {
-    const json = exportSave();
-    try {
-      await navigator.clipboard.writeText(json);
-      alert('Сохранение скопировано в буфер обмена!');
-    } catch {
-      prompt('Скопируй JSON сохранения:', json);
-    }
+  document.getElementById('btn-to-menu').addEventListener('click', () => showScreen('screen-menu'));
+  document.getElementById('btn-go-restart').addEventListener('click', () => {
+    document.getElementById('gameover-modal').classList.add('hidden');
+    showScreen('screen-menu');
   });
-
-  // Импорт сохранения
-  const importBox = document.getElementById('import-box');
-  document.getElementById('btn-import-toggle').addEventListener('click', () => {
-    importBox.classList.toggle('hidden');
-  });
-
-  document.getElementById('btn-import-confirm').addEventListener('click', () => {
-    try {
-      importSave(document.getElementById('import-text').value.trim());
-      importBox.classList.add('hidden');
-      runCurrentPhase();
-      alert('Сохранение загружено!');
-    } catch (e) {
-      alert('Ошибка: ' + e.message);
-    }
-  });
-
-  // Сброс
-  const doReset = () => {
-    resetGame(config);
-    runCurrentPhase();
-  };
-  document.getElementById('btn-reset').addEventListener('click', () => {
-    if (confirm('Точно начать игру заново?')) doReset();
-  });
-  document.getElementById('btn-go-restart').addEventListener('click', doReset);
 }
 
 init();
