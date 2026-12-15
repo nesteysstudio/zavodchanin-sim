@@ -67,4 +67,4 @@ export function loadSavedGame() {
 export function startNewGame(config, factory) {
   state = createInitialState(config, factory);
   saveGame();
-}
+} 
