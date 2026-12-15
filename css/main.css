@@ -296,15 +296,23 @@ body {
 .quick-stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  gap: 6px;
   margin-top: 8px;
 }
 
 .q-stat {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
+  gap: 3px;
+  font-size: 11px;
+}
+
+.q-val {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--cream);
+  min-width: 18px;
+  text-align: right;
 }
 
 .bar {
