@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Симулятор заводчанина</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/main.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Верхняя панель статуса -->
+    <header class="top-bar">
+      <div class="top-row">
+        <div class="date-block">
+          <span id="ui-date" class="mono">1 сен, Пн</span>
+          <span id="ui-season" class="badge season-autumn">Осень</span>
+        </div>
+        <div class="money-block mono">
+          <span id="ui-money">6 500</span> ₽
+        </div>
+      </div>
+      <div class="top-row sub-row">
+        <span id="ui-job" class="job-title">Ученик слесаря</span>
+        <span id="ui-phase" class="phase-indicator mono">УТРО</span>
+      </div>
+      <!-- Быстрые полоски ключевых параметров -->
+      <div class="quick-stats">
+        <div class="q-stat" title="Здоровье">
+          <span>❤️</span>
+          <div class="bar"><div id="bar-health" class="fill health"></div></div>
+        </div>
+        <div class="q-stat" title="Энергия">
+          <span>⚡</span>
+          <div class="bar"><div id="bar-energy" class="fill energy"></div></div>
+        </div>
+        <div class="q-stat" title="Настроение">
+          <span>🧠</span>
+          <div class="bar"><div id="bar-mood" class="fill mood"></div></div>
+        </div>
+        <div class="q-stat" title="Тяга к алкоголю">
+          <span>🍺</span>
+          <div class="bar"><div id="bar-alcohol" class="fill alcohol"></div></div>
+        </div>
+      </div>
+      <div id="ui-statuses" class="status-strip"></div>
+    </header>
+
+    <!-- Основной контент (вкладки) -->
+    <main class="main-content">
+      <!-- Вкладка 1: Смена / Игровой процесс -->
+      <section id="tab-game" class="tab-panel active">
+        <div id="location-banner" class="location-banner">
+          <div class="banner-overlay">
+            <span id="banner-label" class="mono">ДОМ · ОСЕНЬ</span>
+            <span class="placeholder-hint">[арт: assets/banners/...]</span>
+          </div>
+        </div>
+
+        <div id="event-card" class="card event-card">
+          <div id="character-row" class="character-row hidden">
+            <div id="char-portrait" class="portrait-placeholder mono">IMG</div>
+            <div class="char-meta">
+              <div id="char-name" class="char-name"></div>
+              <div id="char-role" class="char-role"></div>
+            </div>
+          </div>
+          <h2 id="event-title" class="event-title"></h2>
+          <p id="event-text" class="event-text"></p>
+          <div id="event-log" class="event-log hidden"></div>
+          <div id="choices-container" class="choices"></div>
+        </div>
+      </section>
+
+      <!-- Вкладка 2: Профиль, Карьера, Заочка -->
+      <section id="tab-profile" class="tab-panel">
+        <div class="card">
+          <h3 class="section-title">Показатели</h3>
+          <div id="full-stats" class="full-stats"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title">Карьера на заводе</h3>
+          <div id="career-info"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title">Заочное обучение (ВУЗ)</h3>
+          <div id="uni-info"></div>
+        </div>
+      </section>
+
+      <!-- Вкладка 3: Система / Сохранение -->
+      <section id="tab-system" class="tab-panel">
+        <div class="card">
+          <h3 class="section-title">Сохранение прогресса</h3>
+          <p class="muted">Игра сохраняется автоматически после каждого шага. Можно перенести прогресс через JSON.</p>
+          <div class="sys-buttons">
+            <button id="btn-export" class="btn secondary">Экспорт JSON</button>
+            <button id="btn-import-toggle" class="btn secondary">Импорт JSON</button>
+            <button id="btn-reset" class="btn danger">Начать заново</button>
+          </div>
+          <div id="import-box" class="import-box hidden">
+            <textarea id="import-text" rows="5" placeholder="Вставь сюда JSON сохранения..."></textarea>
+            <button id="btn-import-confirm" class="btn primary">Загрузить сохранение</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="section-title">Журнал событий</h3>
+          <div id="history-log" class="history-log mono"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Нижняя навигация (с заделом под вкладку «Цех» на Этапе 3) -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="tab-game">⚙️ Смена</button>
+      <button class="nav-btn" data-tab="tab-profile">📋 Профиль</button>
+      <button class="nav-btn" data-tab="tab-system">💾 Система</button>
+    </nav>
+  </div>
+
+  <!-- Модальное окно Game Over -->
+  <div id="gameover-modal" class="modal hidden">
+    <div class="modal-content card">
+      <div class="gameover-tag mono">КОНЕЦ СМЕНЫ // GAME OVER</div>
+      <h2 id="go-title"></h2>
+      <p id="go-desc"></p>
+      <div id="go-summary" class="go-summary mono"></div>
+      <button id="btn-go-restart" class="btn primary">Начать новую жизнь</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
