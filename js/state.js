@@ -1,37 +1,49 @@
-const SAVE_KEY = 'zavodchanin_save_v1';
+const SAVE_KEY = 'zavodchanin_save_v2';
 
 export let state = null;
 export let data = {};
 
-export function createInitialState(config) {
+export function hasSave() {
+  return Boolean(localStorage.getItem(SAVE_KEY));
+}
+
+export function createInitialState(config, factory) {
+  const relations = {};
+  for (const [id, ch] of Object.entries(data.characters)) {
+    relations[id] = { met: ch.startMet, value: ch.startRel };
+  }
+
   return {
     date: config.startDate,
     dayCount: 1,
-    phase: 'morning', // morning, commute, shift, evening, weekend
-    weekendSlotsLeft: 0,
+    factoryId: factory.id,
+    phase: 'morning',
     jobId: 'apprentice',
     stats: { ...config.startStats },
-    statuses: [], // массив id статусов
-    weeklyModifier: null,
-    flags: {}, // память мира для будущих веток
-    housing: 'mom_flat', // задел на Этап 2
-    car: null,           // задел на Этап 2
-    relationship: null,  // задел на Этап 2
-    uni: {
-      enrolled: false,
-      semester: 0,
-      studyProgress: 0,
-      graduated: false
+    relations,
+    quota: {
+      dailyNorm: factory.dailyQuota,
+      todayDone: 0,
+      stash: 0,
+      overworkStreak: 0,
+      monthPieces: 0,
+      nightShiftsMonth: 0
     },
-    history: ['1 сен: Первый день после колледжа. Выход на завод.'],
+    statuses: [],
+    flags: {},
+    uni: { enrolled: false, semester: 0, studyProgress: 0, graduated: false },
+    history: [`1 сен: Устроился на ${factory.name}.`],
     gameOver: null
   };
 }
 
 export function clampStats() {
-  const keys = ['health', 'energy', 'mood', 'mom', 'colleagues', 'reputation', 'skill', 'alcohol'];
+  const keys = ['health', 'energy', 'mood', 'reputation', 'skill', 'alcohol'];
   for (const k of keys) {
     state.stats[k] = Math.max(0, Math.min(100, Math.round(state.stats[k])));
+  }
+  for (const r of Object.values(state.relations)) {
+    r.value = Math.max(0, Math.min(100, Math.round(r.value)));
   }
   state.stats.money = Math.round(state.stats.money);
 }
@@ -45,32 +57,14 @@ export function saveGame() {
   localStorage.setItem(SAVE_KEY, JSON.stringify(state));
 }
 
-export function loadGame(config) {
+export function loadSavedGame() {
   const raw = localStorage.getItem(SAVE_KEY);
-  if (raw) {
-    try {
-      state = JSON.parse(raw);
-      return;
-    } catch {
-      // битое сохранение -> сброс
-    }
-  }
-  state = createInitialState(config);
-  saveGame();
+  if (!raw) return false;
+  state = JSON.parse(raw);
+  return true;
 }
 
-export function resetGame(config) {
-  state = createInitialState(config);
-  saveGame();
-}
-
-export function exportSave() {
-  return JSON.stringify(state);
-}
-
-export function importSave(jsonStr) {
-  const parsed = JSON.parse(jsonStr);
-  if (!parsed || !parsed.stats || !parsed.date) throw new Error('Неверный формат сохранения');
-  state = parsed;
+export function startNewGame(config, factory) {
+  state = createInitialState(config, factory);
   saveGame();
 }
