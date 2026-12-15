@@ -1,21 +1,35 @@
 :root {
-  --bg-main: #121417;
-  --bg-card: #1b1f24;
-  --bg-elevated: #242a31;
-  --border: #2f3640;
+  /* Палитра ретро-терминала и заводской панели */
+  --bg-outer: #1a1e1a;
+  --chassis-bg: #5a6558;
+  --chassis-light: #7c8979;
+  --chassis-dark: #333b32;
 
-  --text-main: #e6e9ec;
-  --text-muted: #8b949e;
+  --panel-bg: #2a312c;
+  --panel-inset: #1d221f;
+  --border-dark: #141714;
 
-  --accent-rust: #c85a32;
-  --accent-rust-hover: #df693e;
-  --accent-amber: #e09f3e;
-  --accent-green: #4caf50;
-  --accent-red: #d94343;
-  --accent-blue: #4a90e2;
+  --cream: #e8e0c8;
+  --cream-dark: #bfb495;
 
+  --btn-red: #822b23;
+  --btn-red-light: #a63d33;
+  --btn-red-dark: #4f1712;
+
+  --btn-ochre: #c88948;
+  --btn-ochre-light: #e0a563;
+  --btn-ochre-dark: #875726;
+
+  --text-main: #efeadd;
+  --text-dark: #1b1e1b;
+  --text-muted: #b0baa9;
+
+  --accent-amber: #f2c96b;
+  --accent-green: #69b86c;
+  --accent-red: #d94c43;
+  --accent-blue: #5c9ead;
+
+  --font-pixel: "Pixelify Sans", monospace;
+  --font-mono: "JetBrains Mono", Consolas, monospace;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
-
-  --radius: 8px;
 }
