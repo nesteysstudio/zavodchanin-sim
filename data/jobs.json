@@ -1,0 +1,18 @@
+[
+  {
+    "id": "apprentice",
+    "title": "Ученик слесаря",
+    "salary": 38000,
+    "nextJobId": "fitter",
+    "reqSkill": 45,
+    "reqReputation": 60
+  },
+  {
+    "id": "fitter",
+    "title": "Слесарь 3-го разряда",
+    "salary": 62000,
+    "nextJobId": null,
+    "reqSkill": 100,
+    "reqReputation": 100
+  }
+]
