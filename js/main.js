@@ -1,5 +1,5 @@
 (function () {
-  const SAVE_KEY = 'zavodchanin_save_v4';
+  const SAVE_KEY = 'zavodchanin_save_v5';
   const MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
   const DAYS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
@@ -72,7 +72,7 @@
         portrait: 'assets/portraits/master.jpg',
         startMet: false,
         startRel: 45,
-        introText: '«Новенький? Я Виктор Иванович, твой мастер. Слушай сюда: я выдаю партии деталей на несколько смен. Успеваешь — живём дружно. Не успеваешь — остаёшься вечерить или выходишь в выходной».'
+        introText: '«Новенький? Я Виктор Иванович, твой мастер. Слушай сюда: я выдаю партии деталей. Успеваешь в срок — живём дружно. Не успеваешь — остаёшься вечерить или выходишь в выходной».'
       },
       partner: {
         id: 'partner',
@@ -81,7 +81,7 @@
         portrait: 'assets/portraits/partner.jpg',
         startMet: false,
         startRel: 50,
-        introText: '«Здорово, студент! Я Серёга, тут меня Болтом кличут. Совет на первый день: не рви жилы сверх плана, а то Иваныч норму задерет. Лишние детали лучше припрячь в заначку».'
+        introText: '«Здорово, студент! Я Серёга, тут меня Болтом кличут. Совет на первый день: если на смене попёрло и сделал больше нормы — лучше припрячь лишнее в заначку. Сдашь Иванычу два раза сверх плана — он норму задерет».'
       }
     },
     statuses: {
@@ -89,20 +89,19 @@
       hungry: { name: 'Голод', type: 'debuff', desc: 'Нет денег на еду: -10 здоровья каждый день' }
     },
     parts: [
-      { id: 1, name: 'Шайба стопорная М12', tier: 1, price: 65, daily: 28, scrapFine: 120 },
-      { id: 5, name: 'Втулка распорная простая', tier: 1, price: 80, daily: 25, scrapFine: 140 }
+      { id: 1, name: 'Шайба стопорная М12', tier: 1, price: 65, daily: 24, scrapFine: 120 },
+      { id: 5, name: 'Втулка распорная простая', tier: 1, price: 80, daily: 22, scrapFine: 140 }
     ],
     events: []
   };
 
   let state = null;
 
-  // --- ЗАГРУЗКА JSON В ФОНЕ (НЕ БЛОКИРУЕТ КНОПКИ) ---
   async function loadExternalData() {
     try {
       const [partsRes, eventsRes] = await Promise.all([
-        fetch('./data/parts.json?v=4'),
-        fetch('./data/events.json?v=4')
+        fetch('./data/parts.json?v=5'),
+        fetch('./data/events.json?v=5')
       ]);
       if (partsRes.ok) {
         const p = await partsRes.json();
@@ -115,7 +114,6 @@
     } catch {}
   }
 
-  // --- КАЛЕНДАРЬ ---
   function getDateInfo(isoDate) {
     const d = new Date(isoDate + 'T12:00:00');
     const month = d.getMonth();
@@ -139,7 +137,6 @@
     return d.toISOString().slice(0, 10);
   }
 
-  // --- СОХРАНЕНИЕ ---
   function hasSave() {
     try { return Boolean(localStorage.getItem(SAVE_KEY)); } catch { return false; }
   }
@@ -155,28 +152,41 @@
     } catch { return false; }
   }
 
-  // --- ГЕНЕРАЦИЯ ПАРТИИ ДЕТАЛЕЙ ПО НАВЫКУ ---
-  function createNewBatch(skill, normBonus = 0) {
+  // Генерация партии: сложные детали имеют крупные партии до 1000 шт., счётчик переработки сбрасывается
+  function createNewBatch(skill) {
     let maxTier = 1;
     if (skill >= 75) maxTier = 4;
     else if (skill >= 50) maxTier = 3;
     else if (skill >= 25) maxTier = 2;
 
     const pool = DATA.parts.filter(p => p.tier <= maxTier);
-    // Предпочитаем текущий уровень навыка (70% шанс)
     const topPool = pool.filter(p => p.tier === maxTier);
     const chosenPool = (topPool.length > 0 && Math.random() < 0.7) ? topPool : pool;
     const part = chosenPool[Math.floor(Math.random() * chosenPool.length)] || DATA.parts[0];
 
-    const shiftsTotal = 3 + Math.floor(Math.random() * 3); // 3, 4 или 5 смен
-    const dailyNorm = part.daily + normBonus;
+    // Норма за смену ~18–26 шт.
+    const dailyNorm = Math.max(18, Math.min(26, part.daily));
+
+    // Размер партии зависит от сложности детали
+    const tierRanges = {
+      1: [80, 160],
+      2: [200, 360],
+      3: [450, 700],
+      4: [750, 1000]
+    };
+    const [minTotal, maxTotal] = tierRanges[part.tier] || [100, 160];
+    const rawTotal = minTotal + Math.floor(Math.random() * (maxTotal - minTotal + 1));
+    const total = Math.round(rawTotal / 10) * 10;
+    const shiftsTotal = Math.ceil(total / dailyNorm);
+
     return {
       part,
       dailyNorm,
-      total: dailyNorm * shiftsTotal,
+      total,
       done: 0,
       shiftsTotal,
-      shiftsLeft: shiftsTotal
+      shiftsLeft: shiftsTotal,
+      overworkCount: 0 // сбрасывается на каждой новой партии
     };
   }
 
@@ -195,12 +205,10 @@
       extraShiftOwed: false,
       stats: { ...DATA.config.startStats },
       relations,
-      batch: createNewBatch(startSkill, 0),
+      batch: createNewBatch(startSkill),
       quota: {
-        normBonus: 0,
         todayDone: 0,
         stash: 0,
-        overworkStreak: 0,
         monthPiecePay: 0,
         monthBonusPenalty: 0,
         nightShiftsMonth: 0
@@ -210,7 +218,7 @@
       history: [`1 сен: Устроился на ${factory.name}.`],
       gameOver: null
     };
-    addHistory(`Получена партия: ${state.batch.part.name} (${state.batch.total} шт. за ${state.batch.shiftsTotal} см.).`);
+    addHistory(`Партия: ${state.batch.part.name} (${state.batch.total} шт., норма ${state.batch.dailyNorm}/см.).`);
     saveGame();
   }
 
@@ -229,7 +237,6 @@
     if (state.history.length > 50) state.history.pop();
   }
 
-  // --- ЛОГИКА СМЕНЫ И СОБЫТИЙ ---
   function getFactory() {
     return DATA.factories.find(f => f.id === state.factoryId) || DATA.factories[0];
   }
@@ -298,7 +305,6 @@
     return false;
   }
 
-  // Шанс случайного события = 60%
   function tryTriggerRandomEvent(phase, onAfter) {
     if (Math.random() > 0.60 || DATA.events.length === 0) return false;
 
@@ -364,7 +370,7 @@
       state.stats.energy -= 10;
       state.phase = 'shift2';
     } else if (state.phase === 'shift2') {
-      finishShift('normal');
+      workShiftAuto();
       return;
     } else if (state.phase === 'evening') {
       if (tryTriggerRandomEvent('evening', () => {
@@ -382,152 +388,187 @@
     renderGameScreen();
   }
 
-  // Расчёт выработки и брака с учётом усталости (мягкий брак, в основном падает количество)
+  // Автоматический расчёт выработки строго по показателям героя
   function calcShiftOutput(dailyNorm) {
-    let mult = 1.0;
-    if (state.stats.energy < 25) mult -= 0.30;
-    else if (state.stats.energy < 45) mult -= 0.15;
-    else if (state.stats.energy > 75) mult += 0.10;
+    const s = state.stats;
+    const sleepBad = state.statuses.includes('sleep_deprived');
 
-    if (state.statuses.includes('sleep_deprived')) mult -= 0.12;
-    if (state.stats.mood < 30) mult -= 0.10;
-    mult += (state.stats.skill * 0.002);
+    // Плохое состояние -> меньше нормы
+    if (sleepBad || s.energy < 40 || s.mood < 30) {
+      let mult = 0.80;
+      if (s.energy < 25) mult -= 0.20;
+      if (sleepBad) mult -= 0.12;
+      if (s.mood < 30) mult -= 0.08;
+      const produced = Math.max(4, Math.round(dailyNorm * mult));
 
-    const produced = Math.max(4, Math.round(dailyNorm * mult));
+      let scrap = 0;
+      const scrapChance = 0.08 + (sleepBad ? 0.07 : 0);
+      if (Math.random() < scrapChance) scrap = 1;
+      return { good: Math.max(1, produced - scrap), scrap };
+    }
 
-    // Шанс брака умеренный: 3% база, растёт при сильном недосыпе
-    let scrapChance = 0.03;
-    if (state.statuses.includes('sleep_deprived')) scrapChance += 0.06;
-    if (state.stats.energy < 25) scrapChance += 0.05;
-    scrapChance = Math.max(0.01, scrapChance - state.stats.skill * 0.0004);
+    // Отличное состояние -> перевыполнение нормы!
+    if (s.energy >= 70 && s.mood >= 60) {
+      const extra = 3 + Math.floor(s.skill / 25) + (s.energy >= 85 ? 2 : 0);
+      return { good: dailyNorm + extra, scrap: 0 };
+    }
 
-    let scrap = 0;
-    if (Math.random() < scrapChance) scrap = 1;
-    if (scrap === 1 && Math.random() < scrapChance) scrap = 2;
-
-    return { good: Math.max(1, produced - scrap), scrap };
+    // Среднее состояние -> ровно норма (с минимальным шансом случайного брака 2%)
+    const scrap = Math.random() < 0.02 ? 1 : 0;
+    return { good: dailyNorm - scrap, scrap };
   }
 
-  function finishShift(mode) {
+  // Автоматическая отработка смены
+  function workShiftAuto() {
     const f = getFactory();
     const night = isNightShift();
     const b = state.batch;
     const part = b.part;
     state.extraShiftOwed = false;
 
-    if (mode === 'normal') {
-      const res = calcShiftOutput(b.dailyNorm);
-      const made = Math.min(b.dailyNorm, res.good);
-      state.quota.todayDone = made;
-      b.done += made;
-      b.shiftsLeft -= 1;
-      state.stats.energy -= night ? 28 : 18;
-      if (night) { state.stats.health -= 4; state.quota.nightShiftsMonth += 1; }
-      state.stats.skill += 2;
+    const res = calcShiftOutput(b.dailyNorm);
+    state.stats.energy -= night ? 28 : 18;
+    if (night) { state.stats.health -= 4; state.quota.nightShiftsMonth += 1; }
+    state.stats.skill += 2;
 
+    if (res.scrap > 0) {
+      const fine = res.scrap * part.scrapFine;
       if (f.payType === 'piece') {
-        state.quota.monthPiecePay += made * part.price;
+        state.quota.monthPiecePay = Math.max(0, state.quota.monthPiecePay - fine);
+      } else {
+        state.quota.monthBonusPenalty += fine;
       }
+      state.stats.reputation -= 2 * res.scrap;
+      addHistory(`Брак (${res.scrap} шт. «${part.name}»): вычет ${fine} ₽.`);
+    }
 
-      if (res.scrap > 0) {
-        const fine = res.scrap * part.scrapFine;
-        if (f.payType === 'piece') {
-          state.quota.monthPiecePay = Math.max(0, state.quota.monthPiecePay - fine);
+    // Если по показателям вышло БОЛЬШЕ нормы — даём выбор: заначка или сдать мастеру
+    if (res.good > b.dailyNorm) {
+      const extra = res.good - b.dailyNorm;
+      showEventModal({
+        charId: 'partner',
+        title: `Отличная смена! (+${extra} шт. сверх нормы)`,
+        text: `Ты сегодня в отличной форме: сделал ${res.good} шт. при норме ${b.dailyNorm} шт. Куда деть лишние ${extra} шт.?`,
+        choices: [
+          {
+            text: `Спрятать ${extra} шт. в заначку`,
+            hint: `В план пойдёт ровно ${b.dailyNorm} шт., а ${extra} шт. останутся на чёрный день.`,
+            action: 'stash'
+          },
+          {
+            text: `Сдать всё мастеру (${res.good} шт.)`,
+            hint: `Быстрее закроешь партию, +3 Мастер. Внимание: 2 раза за партию = поднимут норму! (${b.overworkCount}/2)`,
+            action: 'give_master'
+          }
+        ]
+      }, (ch) => {
+        b.shiftsLeft -= 1;
+        if (ch.action === 'stash') {
+          state.quota.todayDone = b.dailyNorm;
+          b.done += b.dailyNorm;
+          state.quota.stash += extra;
+          if (f.payType === 'piece') state.quota.monthPiecePay += b.dailyNorm * part.price;
+          addHistory(`Смена: ${b.dailyNorm} шт. в план, ${extra} шт. в заначку.`);
+          checkBatchEnd();
         } else {
-          state.quota.monthBonusPenalty += fine;
-        }
-        state.stats.reputation -= 2 * res.scrap;
-        addHistory(`Брак (${res.scrap} шт. «${part.name}»): вычет ${fine} ₽.`);
-      }
-    } else if (mode === 'overwork') {
-      const res = calcShiftOutput(Math.round(b.dailyNorm * 1.25));
-      state.quota.todayDone = res.good;
-      b.done += res.good;
-      b.shiftsLeft -= 1;
-      state.stats.energy -= night ? 38 : 28;
-      state.stats.skill += 3;
-      state.quota.overworkStreak += 1;
-      state.relations.master.value += 4;
-      if (f.payType === 'piece') state.quota.monthPiecePay += res.good * part.price;
+          state.quota.todayDone = res.good;
+          b.done += res.good;
+          state.relations.master.value += 3;
+          state.stats.reputation += 2;
+          b.overworkCount += 1;
+          if (f.payType === 'piece') state.quota.monthPiecePay += res.good * part.price;
+          addHistory(`Сдал мастеру сверх нормы: ${res.good} шт.`);
 
-      if (state.quota.overworkStreak >= 2) {
-        state.quota.normBonus += 3;
-        state.quota.overworkStreak = 0;
-        addHistory(`Мастер поднял твою норму на +3 шт/смену!`);
-        showEventModal({
-          charId: 'master',
-          title: 'Норма выработки повышена',
-          text: '«Молодец, вижу — можешь делать больше. Поднимаю тебе норму на 3 детали в смену на будущие партии!»',
-          choices: [{ text: 'Попал...' }]
-        }, () => checkBatchEnd());
-        return;
-      }
-    } else if (mode === 'stash') {
-      const res = calcShiftOutput(Math.round(b.dailyNorm * 1.2));
-      const toPlan = Math.min(b.dailyNorm, res.good);
-      const extra = Math.max(2, res.good - toPlan);
-      state.quota.todayDone = toPlan;
-      b.done += toPlan;
-      b.shiftsLeft -= 1;
-      state.quota.stash += extra;
-      state.stats.energy -= night ? 34 : 24;
-      if (f.payType === 'piece') state.quota.monthPiecePay += toPlan * part.price;
-      addHistory(`Сделал ${toPlan} шт. в план и спрятал ${extra} шт. в заначку.`);
-    } else if (mode === 'sleep_stash') {
-      const need = b.dailyNorm;
-      state.quota.stash -= need;
-      state.quota.todayDone = need;
-      b.done += need;
-      b.shiftsLeft -= 1;
-      state.stats.energy += 20;
-      state.stats.mood += 10;
-      if (f.payType === 'piece') state.quota.monthPiecePay += need * part.price;
-
-      if (Math.random() < 0.35) {
-        const isGood = state.relations.master.value >= 65;
-        showEventModal({
-          charId: 'master',
-          title: 'Спалился со сном в цеху!',
-          text: isGood
-            ? 'Виктор Иванович растолкал тебя за станком: «Ты чё творишь? Ладно, я к тебе хорошо отношусь — на первый раз промолчу, но больше не попадайся».'
-            : 'Виктор Иванович в ярости: «Спишь на смене?! Да ещё и детали мухлюешь! Лишаю премии и пишу докладную!»',
-          choices: [{ text: 'Виноват, Иваныч...' }]
-        }, () => {
-          if (isGood) state.relations.master.value -= 10;
-          else {
-            state.relations.master.value -= 18;
-            state.stats.reputation -= 15;
-            state.quota.monthBonusPenalty += 3000;
+          if (b.overworkCount >= 2) {
+            b.dailyNorm += 3;
+            b.overworkCount = 0;
+            addHistory(`Мастер поднял дневную норму по партии до ${b.dailyNorm} шт./см.!`);
+            showEventModal({
+              charId: 'master',
+              title: 'Норма выработки повышена',
+              text: `«Молодец, вижу — можешь делать больше. По этой партии твоя новая норма — ${b.dailyNorm} шт. в смену!»`,
+              choices: [{ text: 'Попал...' }]
+            }, () => checkBatchEnd());
+            return;
           }
           checkBatchEnd();
-        });
-        return;
-      } else {
-        addHistory('Удачно поспал на смене и сдал план из заначки!');
-      }
+        }
+      });
+      return;
+    }
+
+    // Обычная или слабая выработка (<= нормы)
+    state.quota.todayDone = res.good;
+    b.done += res.good;
+    b.shiftsLeft -= 1;
+    if (f.payType === 'piece') state.quota.monthPiecePay += res.good * part.price;
+
+    if (res.good < b.dailyNorm) {
+      addHistory(`Усталость сказалась: сделал ${res.good} из ${b.dailyNorm} шт.`);
+    } else {
+      state.stats.reputation += 1;
+      addHistory(`Смена закрыта ровно в норму: ${res.good} шт.`);
     }
 
     checkBatchEnd();
   }
 
-  // Проверка закрытия партии (вечёрка / доп. смена / сдать как есть)
+  // Поспать на смене за счёт заначки
+  function sleepWithStash() {
+    const f = getFactory();
+    const b = state.batch;
+    const need = b.dailyNorm;
+    state.extraShiftOwed = false;
+
+    state.quota.stash -= need;
+    state.quota.todayDone = need;
+    b.done += need;
+    b.shiftsLeft -= 1;
+    state.stats.energy += 22;
+    state.stats.mood += 10;
+    if (f.payType === 'piece') state.quota.monthPiecePay += need * b.part.price;
+
+    if (Math.random() < 0.35) {
+      const isGood = state.relations.master.value >= 65;
+      showEventModal({
+        charId: 'master',
+        title: 'Спалился со сном в цеху!',
+        text: isGood
+          ? 'Виктор Иванович растолкал тебя за станком: «Ты чё творишь? Ладно, я к тебе хорошо отношусь — на первый раз промолчу, но больше не попадайся».'
+          : 'Виктор Иванович в ярости: «Спишь на смене?! Да ещё и детали мухлюешь! Лишаю премии и пишу докладную!»',
+        choices: [{ text: 'Виноват, Иваныч...' }]
+      }, () => {
+        if (isGood) state.relations.master.value -= 10;
+        else {
+          state.relations.master.value -= 18;
+          state.stats.reputation -= 15;
+          state.quota.monthBonusPenalty += 3000;
+        }
+        checkBatchEnd();
+      });
+      return;
+    } else {
+      addHistory('Удачно поспал на смене и сдал план из заначки!');
+    }
+
+    checkBatchEnd();
+  }
+
   function checkBatchEnd() {
     const b = state.batch;
     const f = getFactory();
 
-    // Партия закрыта досрочно или вовремя
     if (b.done >= b.total) {
       addHistory(`Партия «${b.part.name}» (${b.total} шт.) успешно сдана!`);
-      state.stats.reputation += 4;
-      state.relations.master.value += 4;
-      state.batch = createNewBatch(state.stats.skill, state.quota.normBonus);
-      addHistory(`Новая партия: ${state.batch.part.name} (${state.batch.total} шт. за ${state.batch.shiftsTotal} см.).`);
+      state.stats.reputation += 5;
+      state.relations.master.value += 5;
+      state.batch = createNewBatch(state.stats.skill);
+      addHistory(`Новая партия: ${state.batch.part.name} (${state.batch.total} шт., норма ${state.batch.dailyNorm}/см.).`);
       state.phase = 'evening';
       clampStats(); saveGame(); renderGameScreen();
       return;
     }
 
-    // Смены кончились, а партия не добита -> развилка!
     if (b.shiftsLeft <= 0) {
       const rem = b.total - b.done;
       showEventModal({
@@ -558,7 +599,7 @@
           if (!state.statuses.includes('sleep_deprived')) state.statuses.push('sleep_deprived');
           if (f.payType === 'piece') state.quota.monthPiecePay += rem * b.part.price;
           addHistory(`Остался вечерить и добил партию «${b.part.name}».`);
-          state.batch = createNewBatch(state.stats.skill, state.quota.normBonus);
+          state.batch = createNewBatch(state.stats.skill);
         } else if (ch.action === 'extra_shift') {
           state.extraShiftOwed = true;
           b.shiftsLeft = 1;
@@ -569,7 +610,7 @@
           state.relations.master.value -= 10;
           state.quota.monthBonusPenalty += 1500;
           addHistory(`Сдал партию с недобором (-${rem} шт.). Штраф и выговор.`);
-          state.batch = createNewBatch(state.stats.skill, state.quota.normBonus);
+          state.batch = createNewBatch(state.stats.skill);
         }
         state.phase = 'evening';
         clampStats(); saveGame(); renderGameScreen();
@@ -673,7 +714,7 @@
       morning: { time: night ? '17:30' : f.wakeTime, act: state.extraShiftOwed ? 'Подъём (ДОП. СМЕНА)' : 'Подъём и сборы дома' },
       commute: { time: night ? '19:00' : '07:15', act: 'Дорога на автобусе до завода' },
       shift1:  { time: night ? '20:00' : '08:00', act: night ? 'Ночная смена (1-я половина)' : 'Смена у станка (1-я половина)' },
-      shift2:  { time: night ? '02:00' : '13:00', act: 'Смена (2-я половина · сдача деталей)' },
+      shift2:  { time: night ? '02:00' : '13:00', act: 'Смена (2-я половина · выработка)' },
       evening: { time: night ? '08:30' : '18:30', act: night ? 'Отсыпной после ночи' : 'Вечер дома' },
       dayoff:  { time: '10:00', act: 'Выходной день' }
     }[state.phase];
@@ -698,7 +739,6 @@
       statusEl.appendChild(pill);
     });
 
-    // Партия и заначка
     document.getElementById('ui-part-name').textContent = `${b.part.name} (${b.part.price} ₽/шт)`;
     document.getElementById('ui-quota').textContent = `${b.done} / ${b.total} шт. (ост. ${b.shiftsLeft} см.)`;
     document.getElementById('ui-stash').textContent = `${state.quota.stash} шт. · Норма: ${b.dailyNorm}/см.`;
@@ -712,27 +752,15 @@
 
     if (state.phase === 'shift2') {
       actTitle.textContent = `Станок: ${b.part.name}`;
-      actDesc.textContent = `Дневная норма: ${b.dailyNorm} шт. Выбери темп работы (или жми «Промотать время»):`;
+      actDesc.textContent = `Выработка зависит от твоей энергии, сна и настроения. Жми «Промотать время», чтобы отработать смену.`;
 
-      const opts = [
-        { text: 'Работать ровно в норму', hint: 'Стабильно, без риска повышения плана', mode: 'normal' },
-        { text: 'Вкалывать сверх плана', hint: '+навык и +мастер, но 2 дня подряд = поднимут норму!', mode: 'overwork' },
-        { text: 'Сделать лишнее и спрятать в заначку', hint: 'Тратит больше сил, но детали останутся на чёрный день', mode: 'stash' }
-      ];
       if (state.quota.stash >= b.dailyNorm) {
-        opts.push({
-          text: `Поспать на смене (сдать ${b.dailyNorm} шт. из заначки)`,
-          hint: '+20 Энергия, +10 Настроение. Риск 35% попасться мастеру!',
-          mode: 'sleep_stash'
-        });
-      }
-      opts.forEach(o => {
         const btn = document.createElement('button');
-        btn.className = 'btn';
-        btn.innerHTML = `${o.text}<span class="choice-hint">${o.hint}</span>`;
-        btn.addEventListener('click', () => finishShift(o.mode));
+        btn.className = 'btn ochre';
+        btn.innerHTML = `😴 Поспать на смене (сдать ${b.dailyNorm} шт. из заначки)<span class="choice-hint">+22 Энергия, +10 Настроение. Риск 35% попасться мастеру!</span>`;
+        btn.addEventListener('click', sleepWithStash);
         actChoices.appendChild(btn);
-      });
+      }
     } else {
       actTitle.textContent = phaseMeta.act;
       actDesc.textContent = state.phase === 'dayoff'
@@ -740,7 +768,6 @@
         : 'Нажми «Промотать время» внизу, чтобы перейти к следующему этапу дня.';
     }
 
-    // Отношения
     const list = document.getElementById('relations-list');
     const metEntries = Object.entries(state.relations).filter(([, r]) => r.met);
     list.innerHTML = metEntries.map(([id, r]) => {
@@ -757,7 +784,6 @@
       `;
     }).join('');
 
-    // Профиль
     const labels = {
       health: '❤️ Здоровье', energy: '⚡ Энергия', mood: '🧠 Настроение',
       reputation: '🏭 Репутация', skill: '🔧 Навык', alcohol: '🍺 Тяга к алкоголю'
@@ -775,119 +801,4 @@
   function showEventModal(evt, onDone) {
     const modal = document.getElementById('event-modal');
     const ch = DATA.characters[evt.charId];
-    const img = document.getElementById('ev-img');
-
-    if (ch && ch.portrait) {
-      img.src = ch.portrait;
-      img.style.display = 'block';
-    } else {
-      img.style.display = 'none';
-    }
-
-    document.getElementById('ev-char-name').textContent = ch ? ch.name : 'Событие';
-    document.getElementById('ev-char-role').textContent = ch ? ch.role : '';
-    document.getElementById('ev-first-meet').classList.toggle('hidden', !evt.isFirstMeet);
-    document.getElementById('ev-title').textContent = evt.title;
-    document.getElementById('ev-text').textContent = evt.text;
-
-    const wrap = document.getElementById('ev-choices');
-    wrap.innerHTML = '';
-    evt.choices.forEach(c => {
-      const btn = document.createElement('button');
-      btn.className = 'btn';
-      const disabled = c.minMoney && state.stats.money < c.minMoney;
-      btn.disabled = Boolean(disabled);
-      btn.innerHTML = `${c.text}${c.hint ? `<span class="choice-hint">${c.hint}</span>` : ''}`;
-      btn.addEventListener('click', () => {
-        modal.classList.add('hidden');
-        if (onDone) onDone(c);
-      });
-      wrap.appendChild(btn);
-    });
-    modal.classList.remove('hidden');
-  }
-
-  function renderGameOver() {
-    const m = document.getElementById('gameover-modal');
-    m.classList.remove('hidden');
-    document.getElementById('go-title').textContent = state.gameOver.title;
-    document.getElementById('go-desc').textContent = state.gameOver.desc;
-    document.getElementById('go-summary').textContent = `Прожито дней: ${state.dayCount} · Денег: ${state.stats.money} ₽`;
-  }
-
-  // --- ИНИЦИАЛИЗАЦИЯ ---
-  function init() {
-    try {
-      const tg = window.Telegram && window.Telegram.WebApp;
-      if (tg) { tg.ready(); tg.expand(); }
-    } catch {}
-
-    loadExternalData();
-
-    const btnContinue = document.getElementById('btn-menu-continue');
-    btnContinue.disabled = !hasSave();
-
-    btnContinue.addEventListener('click', () => {
-      if (loadSavedGame()) {
-        showScreen('screen-game');
-        renderGameScreen();
-      }
-    });
-
-    document.getElementById('btn-menu-new').addEventListener('click', () => {
-      showScreen('screen-intro');
-    });
-
-    document.getElementById('btn-intro-next').addEventListener('click', () => {
-      renderFactories((factory) => {
-        startNewGame(factory);
-        btnContinue.disabled = false;
-        showScreen('screen-game');
-        renderGameScreen();
-      });
-      showScreen('screen-jobs');
-    });
-
-    const infoModal = document.getElementById('info-modal');
-    document.getElementById('btn-menu-settings').addEventListener('click', () => {
-      document.getElementById('info-modal-title').textContent = 'Настройки';
-      document.getElementById('info-modal-body').innerHTML =
-        '<p class="muted">Звук и выбор языка появятся в следующих обновлениях.</p>';
-      infoModal.classList.remove('hidden');
-    });
-
-    document.getElementById('btn-menu-about').addEventListener('click', () => {
-      document.getElementById('info-modal-title').textContent = 'О игре';
-      document.getElementById('info-modal-body').innerHTML =
-        '<p><strong>Симулятор заводчанина</strong><br/>Версия: 0.3 MVP<br/>104 детали · 74 события · Партии и вечёрки</p>';
-      infoModal.classList.remove('hidden');
-    });
-
-    document.getElementById('btn-info-close').addEventListener('click', () => {
-      infoModal.classList.add('hidden');
-    });
-
-    document.getElementById('btn-advance-time').addEventListener('click', advanceTime);
-
-    document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById(btn.dataset.tab).classList.add('active');
-      });
-    });
-
-    document.getElementById('btn-to-menu').addEventListener('click', () => showScreen('screen-menu'));
-    document.getElementById('btn-go-restart').addEventListener('click', () => {
-      document.getElementById('gameover-modal').classList.add('hidden');
-      showScreen('screen-menu');
-    });
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-})();
+    const img = document
