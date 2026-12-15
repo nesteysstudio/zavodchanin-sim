@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css?v=3" />
-  <link rel="stylesheet" href="css/main.css?v=3" />
+  <link rel="stylesheet" href="css/theme.css?v=4" />
+  <link rel="stylesheet" href="css/main.css?v=4" />
 </head>
 <body>
   <div id="app" class="chassis">
@@ -24,7 +24,7 @@
       <div class="menu-hero-frame">
         <div class="menu-hero" style="background-image: url('assets/banners/factory.jpg')">
           <div class="menu-hero-overlay">
-            <div class="menu-tag pixel">VER 0.2 // ЗАВОД</div>
+            <div class="menu-tag pixel">VER 0.3 // ЗАВОД</div>
             <h1 class="menu-title pixel">СИМУЛЯТОР<br/>ЗАВОДЧАНИНА</h1>
             <p class="menu-sub">От ученика слесаря до начальника цеха</p>
           </div>
@@ -107,15 +107,19 @@
             </div>
           </div>
 
-          <!-- Карточка плана и заначки -->
+          <!-- Карточка партии и заначки -->
           <div id="quota-card" class="card quota-card">
             <div class="quota-row">
-              <span>📦 ПЛАН НА СМЕНУ:</span>
-              <strong id="ui-quota" class="plaque-mini pixel">0 / 20 шт.</strong>
+              <span>🔩 ДЕТАЛЬ:</span>
+              <strong id="ui-part-name" class="mono" style="color:var(--accent-amber)">Загрузка...</strong>
+            </div>
+            <div class="quota-row">
+              <span>📦 ПАРТИЯ:</span>
+              <strong id="ui-quota" class="plaque-mini pixel">0 / 100 шт.</strong>
             </div>
             <div class="quota-row">
               <span>🤫 ЗАНАЧКА:</span>
-              <strong id="ui-stash" class="plaque-mini pixel">0 шт.</strong>
+              <strong id="ui-stash" class="mono">0 шт.</strong>
             </div>
             <div class="quota-row muted mono">
               <span>График: <span id="ui-schedule">5/2</span></span>
@@ -208,6 +212,6 @@
     </div>
   </div>
 
-  <script src="js/main.js?v=3"></script>
+  <script src="js/main.js?v=4"></script>
 </body>
 </html>
