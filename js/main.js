@@ -1,5 +1,7 @@
 (function () {
-  const SAVE_KEY = 'zavodchanin_save_v5';
+  // Постоянный ключ сохранения — больше никогда не сбрасывается при обновлениях!
+  const SAVE_KEY = 'zavodchanin_save_main';
+  const LEGACY_KEYS = ['zavodchanin_save_v5', 'zavodchanin_save_v4', 'zavodchanin_save_v3', 'zavodchanin_save_v2'];
   const MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
   const DAYS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
@@ -25,7 +27,7 @@
         baseSalary: 32000,
         bonus: 10000,
         wakeTime: '06:30',
-        commuteEnergy: 5,
+        commuteEnergy: 6,
         desc: 'Спокойный старый завод в 20 минутах на автобусе. Платят скромно, зато высыпаешься.'
       },
       {
@@ -101,8 +103,8 @@
   async function loadExternalData() {
     try {
       const [partsRes, eventsRes] = await Promise.all([
-        fetch('./data/parts.json?v=5'),
-        fetch('./data/events.json?v=5')
+        fetch('./data/parts.json?v=6'),
+        fetch('./data/events.json?v=6')
       ]);
       if (partsRes.ok) {
         const p = await partsRes.json();
@@ -139,25 +141,66 @@
     return d.toISOString().slice(0, 10);
   }
 
-  // --- СОХРАНЕНИЕ ---
-  function hasSave() {
-    try { return Boolean(localStorage.getItem(SAVE_KEY)); } catch { return false; }
+  // --- СОХРАНЕНИЕ И МИГРАЦИЯ (НЕ ТЕРЯЕТ ПРОГРЕСС ПРИ ОБНОВЛЕНИЯХ) ---
+  function migrateSave(loaded) {
+    if (!loaded || typeof loaded !== 'object') return null;
+    loaded.stats = { ...DATA.config.startStats, ...(loaded.stats || {}) };
+    loaded.relations = loaded.relations || {};
+    for (const [id, ch] of Object.entries(DATA.characters)) {
+      if (!loaded.relations[id]) {
+        loaded.relations[id] = { met: ch.startMet, value: ch.startRel };
+      }
+    }
+    if (!loaded.batch || !loaded.batch.part) {
+      loaded.batch = createNewBatch(loaded.stats.skill || 15, 0);
+    }
+    if (typeof loaded.batch.overworkCount !== 'number') loaded.batch.overworkCount = 0;
+    loaded.quota = {
+      normBonus: 0,
+      todayDone: 0,
+      stash: 0,
+      monthPiecePay: 0,
+      monthBonusPenalty: 0,
+      nightShiftsMonth: 0,
+      ...(loaded.quota || {})
+    };
+    loaded.statuses = Array.isArray(loaded.statuses) ? loaded.statuses : [];
+    loaded.lastEventIds = Array.isArray(loaded.lastEventIds) ? loaded.lastEventIds : [];
+    loaded.history = Array.isArray(loaded.history) ? loaded.history : [];
+    if (typeof loaded.livesWithMom !== 'boolean') loaded.livesWithMom = true;
+    if (typeof loaded.eveningEventChecked !== 'boolean') loaded.eveningEventChecked = false;
+    return loaded;
   }
+
+  function hasSave() {
+    try {
+      if (localStorage.getItem(SAVE_KEY)) return true;
+      return LEGACY_KEYS.some(k => Boolean(localStorage.getItem(k)));
+    } catch { return false; }
+  }
+
   function saveGame() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
   }
+
   function loadSavedGame() {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
+      let raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) {
+        for (const k of LEGACY_KEYS) {
+          raw = localStorage.getItem(k);
+          if (raw) break;
+        }
+      }
       if (!raw) return false;
-      state = JSON.parse(raw);
+      state = migrateSave(JSON.parse(raw));
+      if (!state) return false;
+      saveGame();
       return true;
     } catch { return false; }
   }
 
   // --- ГЕНЕРАЦИЯ ПАРТИИ ДЕТАЛЕЙ ---
-  // Простые: 4-6 смен (~100-150 шт), сложные: до 1000 шт (~20 в смену)
-  // Счётчик переработок (overworkCount) сбрасывается на каждой новой партии!
   function createNewBatch(skill, normBonus = 0) {
     let maxTier = 1;
     if (skill >= 75) maxTier = 4;
@@ -173,14 +216,14 @@
     let shiftsTotal = 4;
 
     if (part.tier === 1) {
-      shiftsTotal = 4 + Math.floor(Math.random() * 3); // 4-6 смен (~100-160 шт)
+      shiftsTotal = 4 + Math.floor(Math.random() * 3);
     } else if (part.tier === 2) {
-      shiftsTotal = 8 + Math.floor(Math.random() * 7); // 8-14 смен (~180-320 шт)
+      shiftsTotal = 8 + Math.floor(Math.random() * 7);
     } else if (part.tier === 3) {
-      shiftsTotal = 18 + Math.floor(Math.random() * 13); // 18-30 смен (~380-650 шт)
+      shiftsTotal = 18 + Math.floor(Math.random() * 13);
     } else {
       dailyNorm = 20 + normBonus;
-      shiftsTotal = 35 + Math.floor(Math.random() * 16); // 35-50 смен (700-1000 шт!)
+      shiftsTotal = 35 + Math.floor(Math.random() * 16);
     }
 
     return {
@@ -207,6 +250,7 @@
       phase: 'morning',
       livesWithMom: true,
       extraShiftOwed: false,
+      eveningEventChecked: false,
       stats: { ...DATA.config.startStats },
       relations,
       batch: createNewBatch(startSkill, 0),
@@ -311,7 +355,6 @@
     return false;
   }
 
-  // Шанс случайного события = 60%
   function tryTriggerRandomEvent(phase, onAfter) {
     if (Math.random() > 0.60 || DATA.events.length === 0) return false;
 
@@ -343,13 +386,12 @@
     const info = getDateInfo(state.date);
 
     if (state.phase === 'dayoff') {
-      if (tryTriggerRandomEvent('dayoff', () => {
-        endDayRoutine();
-        nextCalendarDay();
+      if (!state.eveningEventChecked) {
+        state.eveningEventChecked = true;
         saveGame();
-        renderGameScreen();
-      })) return;
-      endDayRoutine();
+        if (tryTriggerRandomEvent('dayoff', () => renderGameScreen())) return;
+      }
+      endDayRoutine(true);
       nextCalendarDay();
       saveGame();
       renderGameScreen();
@@ -374,19 +416,18 @@
       tryTriggerRandomEvent('shift1');
       return;
     } else if (state.phase === 'shift1') {
-      state.stats.energy -= 10;
+      state.stats.energy -= 12;
       state.phase = 'shift2';
     } else if (state.phase === 'shift2') {
       runAutoShift();
       return;
     } else if (state.phase === 'evening') {
-      if (tryTriggerRandomEvent('evening', () => {
-        endDayRoutine();
-        nextCalendarDay();
+      if (!state.eveningEventChecked) {
+        state.eveningEventChecked = true;
         saveGame();
-        renderGameScreen();
-      })) return;
-      endDayRoutine();
+        if (tryTriggerRandomEvent('evening', () => renderGameScreen())) return;
+      }
+      endDayRoutine(false);
       nextCalendarDay();
     }
 
@@ -424,7 +465,6 @@
     const mult = getPerformanceMultiplier();
     const produced = Math.max(4, Math.round(b.dailyNorm * mult));
 
-    // Брак: мягкий, в основном при недосыпе
     let scrapChance = 0.03;
     if (state.statuses.includes('sleep_deprived')) scrapChance += 0.07;
     if (state.stats.energy < 25) scrapChance += 0.05;
@@ -436,7 +476,7 @@
 
     const good = Math.max(1, produced - scrap);
 
-    state.stats.energy -= night ? 28 : 18;
+    state.stats.energy -= night ? 30 : 22;
     if (night) {
       state.stats.health -= 4;
       state.quota.nightShiftsMonth += 1;
@@ -455,7 +495,6 @@
       addHistory(`Брак (${scrap} шт. «${part.name}»): вычет ${fine} ₽.`);
     }
 
-    // СЛУЧАЙ 1: Перевыполнил норму -> выбор: сдать мастеру или спрятать в заначку!
     if (good > b.dailyNorm) {
       const surplus = good - b.dailyNorm;
       showEventModal({
@@ -509,7 +548,6 @@
       return;
     }
 
-    // СЛУЧАЙ 2: Сделал норму или меньше нормы (из-за усталости)
     state.quota.todayDone = good;
     b.done += good;
     if (f.payType === 'piece') state.quota.monthPiecePay += good * part.price;
@@ -563,7 +601,6 @@
     checkBatchEnd();
   }
 
-  // Проверка закрытия партии
   function checkBatchEnd() {
     const b = state.batch;
     const f = getFactory();
@@ -575,6 +612,7 @@
       state.batch = createNewBatch(state.stats.skill, state.quota.normBonus);
       addHistory(`Новая партия: ${state.batch.part.name} (${state.batch.total} шт., норма ${state.batch.dailyNorm}/см.).`);
       state.phase = 'evening';
+      state.eveningEventChecked = false;
       clampStats(); saveGame(); renderGameScreen();
       return;
     }
@@ -623,18 +661,20 @@
           state.batch = createNewBatch(state.stats.skill, state.quota.normBonus);
         }
         state.phase = 'evening';
+        state.eveningEventChecked = false;
         clampStats(); saveGame(); renderGameScreen();
       });
       return;
     }
 
     state.phase = 'evening';
+    state.eveningEventChecked = false;
     clampStats();
     saveGame();
     renderGameScreen();
   }
 
-  function endDayRoutine() {
+  function endDayRoutine(isDayOff) {
     if (state.stats.money >= 350) {
       state.stats.money -= 350;
       state.statuses = state.statuses.filter(s => s !== 'hungry');
@@ -643,7 +683,9 @@
       state.stats.health -= 10;
     }
     if (state.stats.alcohol >= 50) state.stats.health -= 3;
-    state.stats.energy += 32;
+
+    // Сбалансированное восстановление сна: +22 в будни, +34 в выходной
+    state.stats.energy += isDayOff ? 34 : 22;
     if (state.stats.energy >= 45) state.statuses = state.statuses.filter(s => s !== 'sleep_deprived');
     clampStats();
   }
@@ -652,6 +694,7 @@
     state.date = addDays(state.date, 1);
     state.dayCount += 1;
     state.quota.todayDone = 0;
+    state.eveningEventChecked = false;
 
     const info = getDateInfo(state.date);
     const f = getFactory();
@@ -733,10 +776,16 @@
     document.getElementById('banner-time').textContent = phaseMeta.time;
     document.getElementById('banner-activity').textContent = phaseMeta.act;
 
+    // Полоски и точные цифры
     document.getElementById('bar-health').style.width = `${state.stats.health}%`;
     document.getElementById('bar-energy').style.width = `${state.stats.energy}%`;
     document.getElementById('bar-mood').style.width = `${state.stats.mood}%`;
     document.getElementById('bar-alcohol').style.width = `${state.stats.alcohol}%`;
+
+    document.getElementById('val-health').textContent = state.stats.health;
+    document.getElementById('val-energy').textContent = state.stats.energy;
+    document.getElementById('val-mood').textContent = state.stats.mood;
+    document.getElementById('val-alcohol').textContent = state.stats.alcohol;
 
     const statusEl = document.getElementById('ui-statuses');
     statusEl.innerHTML = '';
@@ -758,6 +807,7 @@
     const actTitle = document.getElementById('action-title');
     const actDesc = document.getElementById('action-desc');
     const actChoices = document.getElementById('action-choices');
+    const advBtn = document.getElementById('btn-advance-time');
     actChoices.innerHTML = '';
 
     if (state.phase === 'shift2') {
@@ -782,11 +832,21 @@
         btnSleep.addEventListener('click', sleepWithStash);
         actChoices.appendChild(btnSleep);
       }
+      advBtn.textContent = '⏩ ЗАКРЫТЬ СМЕНУ';
+    } else if (state.phase === 'evening' && state.eveningEventChecked) {
+      actTitle.textContent = 'Пора ложиться спать';
+      actDesc.textContent = 'Дела на сегодня закончены. Ложись спать, чтобы восстановить силы к завтрашнему дню (+22 Энергия, -350 ₽ на еду).';
+      advBtn.textContent = '🛏 ЛЕЧЬ СПАТЬ (СЛЕД. ДЕНЬ)';
+    } else if (state.phase === 'dayoff' && state.eveningEventChecked) {
+      actTitle.textContent = 'Выходной подходит к концу';
+      actDesc.textContent = 'Пора ложиться спать (+34 Энергия, -350 ₽ на еду).';
+      advBtn.textContent = '🛏 ЛЕЧЬ СПАТЬ (СЛЕД. ДЕНЬ)';
     } else {
       actTitle.textContent = phaseMeta.act;
       actDesc.textContent = state.phase === 'dayoff'
-        ? 'Сегодня выходной. Нажми «Промотать время», чтобы провести день и отдохнуть.'
+        ? 'Сегодня выходной. Нажми «Промотать время», чтобы провести день.'
         : 'Нажми «Промотать время» внизу, чтобы перейти к следующему этапу дня.';
+      advBtn.textContent = '⏩ ПРОМОТАТЬ ВРЕМЯ';
     }
 
     const list = document.getElementById('relations-list');
@@ -906,7 +966,7 @@
     document.getElementById('btn-menu-about').addEventListener('click', () => {
       document.getElementById('info-modal-title').textContent = 'О игре';
       document.getElementById('info-modal-body').innerHTML =
-        '<p><strong>Симулятор заводчанина</strong><br/>Версия: 0.3.1 MVP<br/>104 детали · 74 события · Авто-выработка и партии до 1000 шт.</p>';
+        '<p><strong>Симулятор заводчанина</strong><br/>Версия: 0.3.2 MVP<br/>104 детали · 74 события · Авто-сохранение</p>';
       infoModal.classList.remove('hidden');
     });
 
