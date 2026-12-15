@@ -10,128 +10,181 @@
 </head>
 <body>
   <div id="app">
-    <!-- Верхняя панель статуса -->
-    <header class="top-bar">
-      <div class="top-row">
-        <div class="date-block">
-          <span id="ui-date" class="mono">1 сен, Пн</span>
-          <span id="ui-season" class="badge season-autumn">Осень</span>
-        </div>
-        <div class="money-block mono">
-          <span id="ui-money">6 500</span> ₽
-        </div>
-      </div>
-      <div class="top-row sub-row">
-        <span id="ui-job" class="job-title">Ученик слесаря</span>
-        <span id="ui-phase" class="phase-indicator mono">УТРО</span>
-      </div>
-      <!-- Быстрые полоски ключевых параметров -->
-      <div class="quick-stats">
-        <div class="q-stat" title="Здоровье">
-          <span>❤️</span>
-          <div class="bar"><div id="bar-health" class="fill health"></div></div>
-        </div>
-        <div class="q-stat" title="Энергия">
-          <span>⚡</span>
-          <div class="bar"><div id="bar-energy" class="fill energy"></div></div>
-        </div>
-        <div class="q-stat" title="Настроение">
-          <span>🧠</span>
-          <div class="bar"><div id="bar-mood" class="fill mood"></div></div>
-        </div>
-        <div class="q-stat" title="Тяга к алкоголю">
-          <span>🍺</span>
-          <div class="bar"><div id="bar-alcohol" class="fill alcohol"></div></div>
-        </div>
-      </div>
-      <div id="ui-statuses" class="status-strip"></div>
-    </header>
 
-    <!-- Основной контент (вкладки) -->
-    <main class="main-content">
-      <!-- Вкладка 1: Смена / Игровой процесс -->
-      <section id="tab-game" class="tab-panel active">
-        <div id="location-banner" class="location-banner">
-          <div class="banner-overlay">
-            <span id="banner-label" class="mono">ДОМ · ОСЕНЬ</span>
-            <span class="placeholder-hint">[арт: assets/banners/...]</span>
+    <!-- ЭКРАН 1: ГЛАВНОЕ МЕНЮ -->
+    <section id="screen-menu" class="screen active">
+      <div class="menu-hero" style="background-image: url('assets/banners/factory.jpg')">
+        <div class="menu-hero-overlay">
+          <div class="menu-tag mono">VER 0.2 MVP</div>
+          <h1 class="menu-title">СИМУЛЯТОР<br/>ЗАВОДЧАНИНА</h1>
+          <p class="menu-sub">От ученика слесаря до начальника цеха</p>
+        </div>
+      </div>
+      <div class="menu-buttons">
+        <button id="btn-menu-continue" class="btn primary">▶ Продолжить игру</button>
+        <button id="btn-menu-new" class="btn secondary">⚙️ Новая игра</button>
+        <button id="btn-menu-settings" class="btn secondary">🔧 Настройки</button>
+        <button id="btn-menu-about" class="btn secondary">ℹ️ О игре</button>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 2: ПРЕДЫСТОРИЯ -->
+    <section id="screen-intro" class="screen">
+      <div class="card intro-card">
+        <div class="mono intro-date">1 СЕНТЯБРЯ · 20 ЛЕТ</div>
+        <h2 class="event-title">Диплом в кармане. Что дальше?</h2>
+        <div class="intro-text">
+          <p>Тебе 20 лет. Вчера ты получил синий диплом колледжа, а сегодня утром мама поставила на стол кружку чая и тихо сказала: «Сынок, пора вставать на ноги».</p>
+          <p>Денег в кармане — на пару недель проезда и обедов. Живёшь пока у мамы, машины нет, но в голове есть цель: не застрять навечно у станка. Выучиться на заочке, получить вышку, пробиться в мастера, а там — и до начальника цеха недалеко.</p>
+          <p>На столе лежат три направления от центра занятости. Выбирай свой первый завод.</p>
+        </div>
+        <button id="btn-intro-next" class="btn primary">Выбрать завод →</button>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 3: ВЫБОР ЗАВОДА -->
+    <section id="screen-jobs" class="screen">
+      <div class="card">
+        <h2 class="event-title">Вакансии на заводах</h2>
+        <p class="muted">График, дорога и тип оплаты напрямую влияют на сон, здоровье и заработок.</p>
+        <div id="factories-list" class="factories-list"></div>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 4: ОСНОВНАЯ ИГРА -->
+    <section id="screen-game" class="screen">
+      <header class="top-bar">
+        <div class="top-row">
+          <div class="date-block">
+            <span id="ui-date" class="mono">1 сен, Пн</span>
+            <span id="ui-season" class="badge season-autumn">Осень</span>
           </div>
+          <div class="money-block mono"><span id="ui-money">6 500</span> ₽</div>
         </div>
+        <div class="top-row sub-row">
+          <span id="ui-job">Ученик · Завод</span>
+          <span id="ui-clock" class="phase-indicator mono">06:00</span>
+        </div>
+        <div class="quick-stats">
+          <div class="q-stat" title="Здоровье"><span>❤️</span><div class="bar"><div id="bar-health" class="fill health"></div></div></div>
+          <div class="q-stat" title="Энергия"><span>⚡</span><div class="bar"><div id="bar-energy" class="fill energy"></div></div></div>
+          <div class="q-stat" title="Настроение"><span>🧠</span><div class="bar"><div id="bar-mood" class="fill mood"></div></div></div>
+          <div class="q-stat" title="Алкоголь"><span>🍺</span><div class="bar"><div id="bar-alcohol" class="fill alcohol"></div></div></div>
+        </div>
+        <div id="ui-statuses" class="status-strip"></div>
+      </header>
 
-        <div id="event-card" class="card event-card">
-          <div id="character-row" class="character-row hidden">
-            <div id="char-portrait" class="portrait-placeholder mono">IMG</div>
-            <div class="char-meta">
-              <div id="char-name" class="char-name"></div>
-              <div id="char-role" class="char-role"></div>
+      <main class="main-content">
+        <!-- Вкладка: Главная / Смена -->
+        <div id="tab-game" class="tab-panel active">
+          <div id="location-banner" class="location-banner" style="background-image: url('assets/banners/factory.jpg')">
+            <div class="banner-overlay">
+              <span id="banner-time" class="mono banner-time">06:00</span>
+              <span id="banner-activity" class="banner-activity">Подъём дома</span>
             </div>
           </div>
-          <h2 id="event-title" class="event-title"></h2>
-          <p id="event-text" class="event-text"></p>
-          <div id="event-log" class="event-log hidden"></div>
-          <div id="choices-container" class="choices"></div>
-        </div>
-      </section>
 
-      <!-- Вкладка 2: Профиль, Карьера, Заочка -->
-      <section id="tab-profile" class="tab-panel">
-        <div class="card">
-          <h3 class="section-title">Показатели</h3>
-          <div id="full-stats" class="full-stats"></div>
-        </div>
-
-        <div class="card">
-          <h3 class="section-title">Карьера на заводе</h3>
-          <div id="career-info"></div>
-        </div>
-
-        <div class="card">
-          <h3 class="section-title">Заочное обучение (ВУЗ)</h3>
-          <div id="uni-info"></div>
-        </div>
-      </section>
-
-      <!-- Вкладка 3: Система / Сохранение -->
-      <section id="tab-system" class="tab-panel">
-        <div class="card">
-          <h3 class="section-title">Сохранение прогресса</h3>
-          <p class="muted">Игра сохраняется автоматически после каждого шага. Можно перенести прогресс через JSON.</p>
-          <div class="sys-buttons">
-            <button id="btn-export" class="btn secondary">Экспорт JSON</button>
-            <button id="btn-import-toggle" class="btn secondary">Импорт JSON</button>
-            <button id="btn-reset" class="btn danger">Начать заново</button>
+          <!-- Карточка плана и заначки (видна в рабочие дни) -->
+          <div id="quota-card" class="card quota-card">
+            <div class="quota-row">
+              <span>📦 План на смену:</span>
+              <strong id="ui-quota" class="mono">0 / 20 шт.</strong>
+            </div>
+            <div class="quota-row">
+              <span>🤫 Заначка деталей:</span>
+              <strong id="ui-stash" class="mono">0 шт.</strong>
+            </div>
+            <div class="quota-row muted">
+              <span>График: <span id="ui-schedule">5/2</span></span>
+              <span>Смена: <span id="ui-shift-type">Дневная</span></span>
+            </div>
           </div>
-          <div id="import-box" class="import-box hidden">
-            <textarea id="import-text" rows="5" placeholder="Вставь сюда JSON сохранения..."></textarea>
-            <button id="btn-import-confirm" class="btn primary">Загрузить сохранение</button>
+
+          <!-- Контекстные действия (смена или выходной) -->
+          <div id="action-card" class="card">
+            <h3 id="action-title" class="section-title">Текущее занятие</h3>
+            <p id="action-desc" class="event-text"></p>
+            <div id="action-choices" class="choices"></div>
           </div>
         </div>
-        <div class="card">
-          <h3 class="section-title">Журнал событий</h3>
-          <div id="history-log" class="history-log mono"></div>
-        </div>
-      </section>
-    </main>
 
-    <!-- Нижняя навигация (с заделом под вкладку «Цех» на Этапе 3) -->
-    <nav class="bottom-nav">
-      <button class="nav-btn active" data-tab="tab-game">⚙️ Смена</button>
-      <button class="nav-btn" data-tab="tab-profile">📋 Профиль</button>
-      <button class="nav-btn" data-tab="tab-system">💾 Система</button>
-    </nav>
+        <!-- Вкладка: Люди / Отношения -->
+        <div id="tab-relations" class="tab-panel">
+          <div class="card">
+            <h3 class="section-title">Знакомые и отношения</h3>
+            <p class="muted">Новые люди появляются здесь после первой встречи.</p>
+            <div id="relations-list" class="relations-list"></div>
+          </div>
+        </div>
+
+        <!-- Вкладка: Профиль -->
+        <div id="tab-profile" class="tab-panel">
+          <div class="card">
+            <h3 class="section-title">Характеристики</h3>
+            <div id="full-stats"></div>
+          </div>
+          <div class="card">
+            <h3 class="section-title">Заочка (ВУЗ)</h3>
+            <div id="uni-info"></div>
+          </div>
+          <div class="card">
+            <h3 class="section-title">Журнал</h3>
+            <div id="history-log" class="history-log mono"></div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Нижняя панель с кнопкой перемотки времени -->
+      <div class="time-bar">
+        <button id="btn-advance-time" class="btn primary time-btn">⏩ Промотать время</button>
+      </div>
+
+      <nav class="bottom-nav">
+        <button class="nav-btn active" data-tab="tab-game">⚙️ Смена</button>
+        <button class="nav-btn" data-tab="tab-relations">🤝 Люди</button>
+        <button class="nav-btn" data-tab="tab-profile">📋 Профиль</button>
+        <button id="btn-to-menu" class="nav-btn">☰ Меню</button>
+      </nav>
+    </section>
   </div>
 
-  <!-- Модальное окно Game Over -->
+  <!-- МОДАЛЬНОЕ ОКНО: СОБЫТИЕ С ПЕРСОНАЖЕМ -->
+  <div id="event-modal" class="modal hidden">
+    <div class="modal-content card event-modal-card">
+      <div class="modal-portrait-wrap">
+        <img id="ev-img" class="modal-portrait" src="" alt="Персонаж" onerror="this.style.display='none'" />
+        <div id="ev-char-badge" class="char-badge">
+          <div id="ev-char-name" class="char-name"></div>
+          <div id="ev-char-role" class="char-role"></div>
+        </div>
+      </div>
+      <div id="ev-first-meet" class="first-meet-tag hidden mono">★ НОВОЕ ЗНАКОМСТВО</div>
+      <h2 id="ev-title" class="event-title"></h2>
+      <p id="ev-text" class="event-text"></p>
+      <div id="ev-choices" class="choices"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: НАСТРОЙКИ / О ИГРЕ -->
+  <div id="info-modal" class="modal hidden">
+    <div class="modal-content card">
+      <h2 id="info-modal-title" class="event-title"></h2>
+      <div id="info-modal-body" class="event-text"></div>
+      <button id="btn-info-close" class="btn primary">Закрыть</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: GAME OVER -->
   <div id="gameover-modal" class="modal hidden">
     <div class="modal-content card">
       <div class="gameover-tag mono">КОНЕЦ СМЕНЫ // GAME OVER</div>
       <h2 id="go-title"></h2>
       <p id="go-desc"></p>
       <div id="go-summary" class="go-summary mono"></div>
-      <button id="btn-go-restart" class="btn primary">Начать новую жизнь</button>
+      <button id="btn-go-restart" class="btn primary">В главное меню</button>
     </div>
   </div>
 
   <script type="module" src="js/main.js"></script>
 </body>
-</html> 
+</html>
