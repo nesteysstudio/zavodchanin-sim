@@ -3,8 +3,8 @@ const DAYS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
 export function getDateInfo(isoDate) {
   const d = new Date(isoDate + 'T12:00:00');
-  const month = d.getMonth(); // 0-11
-  const dayOfWeek = d.getDay(); // 0=Вс, 6=Сб
+  const month = d.getMonth();
+  const dayOfWeek = d.getDay();
   let season = 'autumn';
   if (month === 11 || month <= 1) season = 'winter';
   else if (month >= 2 && month <= 4) season = 'spring';
