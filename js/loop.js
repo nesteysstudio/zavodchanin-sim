@@ -250,4 +250,4 @@ function nextCalendarDay() {
 
   const workToday = isWorkDay(state.dayCount, f.schedule, info.dayOfWeek);
   state.phase = workToday ? 'morning' : 'dayoff';
-}
+} 
