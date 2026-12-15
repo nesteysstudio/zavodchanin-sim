@@ -1,0 +1,29 @@
+{
+  "mom": {
+    "id": "mom",
+    "name": "Галина Петровна",
+    "role": "Мама",
+    "portrait": "assets/portraits/mom.jpg",
+    "startMet": true,
+    "startRel": 75,
+    "introText": ""
+  },
+  "master": {
+    "id": "master",
+    "name": "Виктор Иванович",
+    "role": "Мастер цеха",
+    "portrait": "assets/portraits/master.jpg",
+    "startMet": false,
+    "startRel": 45,
+    "introText": "«Новенький? Я Виктор Иванович, твой мастер. Слушай сюда: план — это закон. Делаешь норму — живём дружно. Косячишь — разговор короткий»."
+  },
+  "partner": {
+    "id": "partner",
+    "name": "Серёга «Болт»",
+    "role": "Напарник у соседнего станка",
+    "portrait": "assets/portraits/partner.jpg",
+    "startMet": false,
+    "startRel": 50,
+    "introText": "«Здорово, студент! Я Серёга, тут меня Болтом кличут. Совет на первый день: не рви жилы сверх плана, а то Иваныч норму задерет. Лишние детали лучше припрячь»."
+  }
+}
