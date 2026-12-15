@@ -1,0 +1,45 @@
+[
+  {
+    "id": "sleep_in",
+    "title": "Выспаться как следует",
+    "hint": "+25 Энергия, +10 Настроение, +5 Здоровье (даёт бафф «Свежая голова»)",
+    "effects": { "energy": 25, "mood": 10, "health": 5 },
+    "weeklyModifier": "fresh_head"
+  },
+  {
+    "id": "help_mom",
+    "title": "Помочь маме по дому",
+    "hint": "+15 Отношения с мамой, -10 Энергия, +5 Настроение",
+    "effects": { "mom": 15, "energy": -10, "mood": 5 }
+  },
+  {
+    "id": "side_job",
+    "title": "Шабашка с Толяном в гараже",
+    "hint": "+3 500 ₽, -25 Энергия, +3 Навык (риск «Без выходных»)",
+    "effects": { "money": 3500, "energy": -25, "skill": 3 },
+    "weeklyModifier": "no_rest"
+  },
+  {
+    "id": "bar_garage",
+    "title": "Посидеть в гараже с мужиками",
+    "hint": "-1 200 ₽, +20 Настроение, +12 Коллектив, +15 Тяга к алкоголю, -8 Здоровье",
+    "minMoney": 1200,
+    "effects": { "money": -1200, "mood": 20, "colleagues": 12, "alcohol": 15, "health": -8, "energy": -10 },
+    "weeklyModifier": "hard_monday"
+  },
+  {
+    "id": "study_uni",
+    "title": "Учёба на заочке (курсовая/лекции)",
+    "hint": "+1 прогресс сессии, -15 Энергия, -5 Настроение, +2 Навык",
+    "requiresUni": true,
+    "effects": { "energy": -15, "mood": -5, "skill": 2, "studyProgress": 1 }
+  },
+  {
+    "id": "enroll_uni",
+    "title": "Поступить на заочку в ВУЗ",
+    "hint": "Стоимость семестра: 35 000 ₽. Откроет путь к диплому.",
+    "requiresNotUni": true,
+    "minMoney": 35000,
+    "effects": { "money": -35000, "enrollUni": true, "mom": 10 }
+  }
+]
