@@ -1,0 +1,38 @@
+{
+  "sleep_deprived": {
+    "name": "Недосып",
+    "type": "debuff",
+    "workPenalty": 15,
+    "desc": "-15% к качеству смены, выше риск брака"
+  },
+  "hangover": {
+    "name": "Похмелье",
+    "type": "debuff",
+    "workPenalty": 25,
+    "desc": "-25% к качеству смены, бьёт по здоровью"
+  },
+  "hungry": {
+    "name": "Голод",
+    "type": "debuff",
+    "workPenalty": 20,
+    "desc": "Нет денег на еду: -10 здоровья каждый день"
+  },
+  "fresh_head": {
+    "name": "Свежая голова",
+    "type": "buff",
+    "workPenalty": -10,
+    "desc": "+10% к качеству смены на этой неделе"
+  },
+  "no_rest": {
+    "name": "Без выходных",
+    "type": "debuff",
+    "workPenalty": 10,
+    "desc": "Усталость копится быстрее"
+  },
+  "hard_monday": {
+    "name": "Тяжёлый понедельник",
+    "type": "debuff",
+    "workPenalty": 15,
+    "desc": "После гулянки руки не слушаются"
+  }
+}
