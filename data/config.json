@@ -5,26 +5,14 @@
     "health": 90,
     "energy": 85,
     "mood": 75,
-    "mom": 75,
-    "colleagues": 50, 
     "reputation": 40,
     "skill": 15,
     "alcohol": 10
   },
-  "dailyCosts": {
-    "food": 350,
-    "bus": 90,
-    "busWinter": 100
-  },
-  "university": {
-    "tuitionPerSemester": 35000,
-    "totalSemesters": 8,
-    "studyRequiredPerSemester": 6
-  },
   "seasons": {
-    "autumn": { "label": "Осень", "busDelayChance": 0.2, "energyDrain": 0 },
-    "winter": { "label": "Зима", "busDelayChance": 0.45, "energyDrain": 5 },
-    "spring": { "label": "Весна", "busDelayChance": 0.25, "energyDrain": 0 },
-    "summer": { "label": "Лето", "busDelayChance": 0.15, "energyDrain": 3 }
+    "autumn": { "label": "Осень" },
+    "winter": { "label": "Зима" },
+    "spring": { "label": "Весна" },
+    "summer": { "label": "Лето" }
   }
 }
