@@ -8,7 +8,7 @@
   "hangover": {
     "name": "Похмелье",
     "type": "debuff",
-    "workPenalty": 25,
+    "workPenalty": 25, 
     "desc": "-25% к качеству смены, бьёт по здоровью"
   },
   "hungry": {
