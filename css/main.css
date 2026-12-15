@@ -28,7 +28,109 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding-bottom: 64px;
+}
+
+/* Экраны */
+.screen {
+  display: none;
+  min-height: 100vh;
+}
+
+.screen.active {
+  display: block;
+}
+
+#screen-game {
+  padding-bottom: 120px;
+}
+
+/* Главное меню */
+.menu-hero {
+  height: 260px;
+  background-color: var(--bg-card);
+  background-size: cover;
+  background-position: center;
+  position: relative;
+  border-bottom: 2px solid var(--accent-rust);
+}
+
+.menu-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--bg-main) 5%, rgba(18, 20, 23, 0.45) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 20px 16px;
+}
+
+.menu-tag {
+  color: var(--accent-amber);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.menu-title {
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+
+.menu-sub {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.menu-buttons {
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Интро и выбор завода */
+.intro-card {
+  margin: 16px 12px;
+}
+
+.intro-date {
+  color: var(--accent-rust);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.intro-text p {
+  margin-bottom: 12px;
+  color: var(--text-main);
+}
+
+.factories-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.factory-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.factory-card h3 {
+  color: var(--accent-amber);
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+.factory-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 /* Верхняя панель */
@@ -67,6 +169,7 @@ body {
   text-transform: uppercase;
   font-weight: 700;
 }
+
 .season-autumn { background: #5c3a21; color: #f0a868; }
 .season-winter { background: #1e3a5f; color: #8ecae6; }
 .season-spring { background: #264632; color: #81c784; }
@@ -112,6 +215,7 @@ body {
   height: 100%;
   transition: width 0.25s ease;
 }
+
 .fill.health { background: var(--accent-red); }
 .fill.energy { background: var(--accent-amber); }
 .fill.mood { background: var(--accent-blue); }
@@ -133,6 +237,7 @@ body {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
 }
+
 .status-pill.debuff { border-color: var(--accent-red); color: #ff8a8a; }
 .status-pill.buff { border-color: var(--accent-green); color: #8be08e; }
 
@@ -145,22 +250,17 @@ body {
 .tab-panel {
   display: none;
 }
+
 .tab-panel.active {
   display: block;
 }
 
-/* Баннер локации (плейсхолдер под арт) */
+/* Баннер локации */
 .location-banner {
-  height: 110px;
+  height: 130px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  background: repeating-linear-gradient(
-    -45deg,
-    #1b1f24,
-    #1b1f24 10px,
-    #21262d 10px,
-    #21262d 20px
-  );
+  background-color: var(--bg-card);
   margin-bottom: 12px;
   position: relative;
   overflow: hidden;
@@ -171,16 +271,22 @@ body {
 .banner-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(18,20,23,0.9), rgba(18,20,23,0.2));
+  background: linear-gradient(to top, rgba(18, 20, 23, 0.92), rgba(18, 20, 23, 0.2));
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   padding: 10px 12px;
 }
 
-.placeholder-hint {
-  font-size: 11px;
-  color: var(--text-muted);
+.banner-time {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent-amber);
+}
+
+.banner-activity {
+  font-size: 14px;
+  color: var(--text-main);
 }
 
 /* Карточки */
@@ -192,37 +298,16 @@ body {
   margin-bottom: 12px;
 }
 
-.character-row {
+.quota-card {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border);
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
 }
 
-.portrait-placeholder {
-  width: 44px;
-  height: 44px;
-  border-radius: 6px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--accent-rust);
+.quota-row {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  color: var(--accent-amber);
-  flex-shrink: 0;
-}
-
-.char-name {
-  font-weight: 700;
-  font-size: 15px;
-}
-
-.char-role {
-  font-size: 12px;
-  color: var(--text-muted);
+  justify-content: space-between;
 }
 
 .event-title {
@@ -236,16 +321,21 @@ body {
   white-space: pre-line;
 }
 
-.event-log {
-  background: #14171b;
-  border-left: 3px solid var(--accent-rust);
-  padding: 8px 10px;
-  margin-bottom: 12px;
-  font-size: 13px;
-  color: var(--text-muted);
+.section-title {
+  font-size: 14px;
+  text-transform: uppercase;
+  color: var(--accent-amber);
+  margin-bottom: 10px;
+  letter-spacing: 0.5px;
 }
 
-/* Кнопки выбора */
+.muted {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+/* Кнопки */
 .choices {
   display: flex;
   flex-direction: column;
@@ -280,13 +370,6 @@ body {
   text-align: center;
 }
 
-.btn.danger {
-  background: #3a1919;
-  border-color: var(--accent-red);
-  color: #ffb3b3;
-  text-align: center;
-}
-
 .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -300,68 +383,20 @@ body {
   margin-top: 3px;
 }
 
-/* Профиль */
-.section-title {
-  font-size: 14px;
-  text-transform: uppercase;
-  color: var(--accent-amber);
-  margin-bottom: 10px;
-  letter-spacing: 0.5px;
-}
-
-.stat-row {
-  margin-bottom: 10px;
-}
-
-.stat-row-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  margin-bottom: 4px;
-}
-
-.muted {
-  color: var(--text-muted);
-  font-size: 13px;
-  margin-bottom: 10px;
-}
-
-/* Система */
-.sys-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.import-box {
-  margin-top: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-textarea {
+/* Панель перемотки времени и нижняя навигация */
+.time-bar {
+  position: fixed;
+  bottom: 56px;
+  left: 50%;
+  transform: translateX(-50%);
   width: 100%;
-  background: #0f1114;
-  color: var(--text-main);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 8px;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  max-width: 480px;
+  padding: 8px 12px;
+  background: rgba(18, 20, 23, 0.95);
+  border-top: 1px solid var(--border);
+  z-index: 25;
 }
 
-.history-log {
-  font-size: 12px;
-  color: var(--text-muted);
-  max-height: 220px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-/* Нижняя навигация */
 .bottom-nav {
   position: fixed;
   bottom: 0;
@@ -373,7 +408,7 @@ textarea {
   background: var(--bg-card);
   border-top: 1px solid var(--border);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   z-index: 30;
 }
 
@@ -391,7 +426,58 @@ textarea {
   border-top: 2px solid var(--accent-rust);
 }
 
-/* Game Over */
+/* Профиль и отношения */
+.stat-row {
+  margin-bottom: 10px;
+}
+
+.stat-row-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.history-log {
+  font-size: 12px;
+  color: var(--text-muted);
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.relations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rel-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: var(--bg-elevated);
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.rel-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid var(--accent-rust);
+  background: var(--bg-card);
+}
+
+.rel-info {
+  flex: 1;
+}
+
+/* Модальные окна */
 .modal {
   position: fixed;
   inset: 0;
@@ -406,7 +492,45 @@ textarea {
 .modal-content {
   max-width: 400px;
   width: 100%;
-  border-color: var(--accent-red);
+  border-color: var(--accent-rust);
+}
+
+.modal-portrait-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-portrait {
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 2px solid var(--accent-rust);
+  background: var(--bg-elevated);
+}
+
+.char-name {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.char-role {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.first-meet-tag {
+  display: inline-block;
+  font-size: 11px;
+  color: var(--accent-amber);
+  background: rgba(224, 159, 62, 0.15);
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-bottom: 6px;
 }
 
 .gameover-tag {
