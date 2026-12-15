@@ -1,192 +1,224 @@
 import { state, data, clampStats, addHistory, saveGame } from './state.js';
 import { getDateInfo, addDays } from './calendar.js';
-import { pickEventForPhase, applyEffects } from './eventEngine.js';
-import { renderAll, renderEvent, renderWeekend } from './ui.js';
+import { renderGameScreen, showEventModal, renderGameOver } from './ui.js';
 
-export function haptic(type = 'light') {
-  const tg = window.Telegram?.WebApp;
-  if (tg?.HapticFeedback) {
-    if (['success', 'error', 'warning'].includes(type)) {
-      tg.HapticFeedback.notificationOccurred(type);
-    } else {
-      tg.HapticFeedback.impactOccurred(type);
-    }
-  }
+export function getFactory() {
+  return data.factories.find(f => f.id === state.factoryId);
+}
+
+export function isWorkDay(dayCount, schedule, dayOfWeek) {
+  if (schedule === '5/2') return dayOfWeek >= 1 && dayOfWeek <= 5;
+  return ((dayCount - 1) % 4) < 2;
+}
+
+export function isNightShift() {
+  const f = getFactory();
+  if (f.schedule !== '2/2_night') return false;
+  return Math.floor((state.dayCount - 1) / 4) % 2 === 1;
 }
 
 export function checkGameOver() {
   const s = state.stats;
   if (s.health <= 0) {
-    const reason = s.alcohol >= 60
-      ? 'Организм не выдержал постоянных возлияний. Скорая не успела.'
-      : 'Истощение и голодуха добили организм. Тебя увезли на скорой без шансов вернуться на смену.';
-    state.gameOver = { title: 'Здоровье на нуле', desc: reason };
+    state.gameOver = {
+      title: 'Здоровье на нуле',
+      desc: s.alcohol >= 60 ? 'Алкоголь добил организм.' : 'Недосып, голод и смены довели до реанимации.'
+    };
   } else if (s.reputation <= 0) {
     state.gameOver = {
       title: 'Увольнение по статье',
-      desc: 'Мастер Виктор Иванович положил на стол приказ. С такой записью в трудовой на завод дороги нет.'
+      desc: 'Виктор Иванович подписал приказ об увольнении. Заводская проходная закрыта.'
     };
-  } else if (s.mom <= 0) {
+  } else if (state.relations.mom.value <= 0) {
     state.gameOver = {
       title: 'Выгнали из дома',
-      desc: 'Терпение Галины Петровны лопнуло. Вещи выставлены на лестничную клетку, а своего жилья нет.'
+      desc: 'Мама больше не готова тебя терпеть. Жить негде.'
     };
   }
   if (state.gameOver) {
-    haptic('error');
     saveGame();
-    renderAll();
+    renderGameOver();
     return true;
   }
   return false;
 }
 
-export function checkPromotion() {
-  const job = data.jobs.find(j => j.id === state.jobId);
-  if (job && job.nextJobId && state.stats.skill >= job.reqSkill && state.stats.reputation >= job.reqReputation) {
-    const nextJob = data.jobs.find(j => j.id === job.nextJobId);
-    state.jobId = nextJob.id;
-    addHistory(`Повышение! Новая должность: ${nextJob.title} (${nextJob.salary.toLocaleString('ru-RU')} ₽/мес).`);
-    haptic('success');
-  }
-}
-
-export function runCurrentPhase() {
-  if (checkGameOver()) return;
-  renderAll();
-
-  const info = getDateInfo(state.date);
-  if (info.isWeekend) {
-    state.phase = 'weekend';
-    if (state.weekendSlotsLeft <= 0) state.weekendSlotsLeft = 2; // 2 слота в Сб, 2 в Вс = 4 за выходные
-    renderWeekend(handleWeekendAction);
-    return;
-  }
-
-  const evt = pickEventForPhase(state.phase);
-  if (evt) {
-    renderEvent(evt, (choice) => {
-      haptic('medium');
-      applyEffects(choice.effects);
-      advancePhase();
+function triggerMeetIfNeeded(charId, onDone) {
+  const rel = state.relations[charId];
+  const ch = data.characters[charId];
+  if (rel && !rel.met) {
+    rel.met = true;
+    saveGame();
+    showEventModal({
+      charId,
+      isFirstMeet: true,
+      title: `Знакомство: ${ch.name}`,
+      text: ch.introText,
+      choices: [{ text: 'Понял, будем знакомы' }]
+    }, () => {
+      renderGameScreen();
+      if (onDone) onDone();
     });
+    return true;
+  }
+  return false;
+}
+
+export function advanceTime() {
+  if (checkGameOver()) return;
+  const f = getFactory();
+  const info = getDateInfo(state.date);
+  const workToday = isWorkDay(state.dayCount, f.schedule, info.dayOfWeek);
+
+  if (!workToday) {
+    endDayRoutine();
+    nextCalendarDay();
+    saveGame();
+    renderGameScreen();
     return;
   }
 
-  // Базовая фаза без случайного события
-  const phaseCards = {
-    morning: {
-      title: 'Подъём по будильнику',
-      text: info.season === 'winter'
-        ? 'За окном темень и мороз. Вылезать из-под одеяла мучительно тяжело.'
-        : '6:30 утра. Кофе на скорую руку и сборы на завод.',
-      actionText: 'Выйти на остановку',
-      onNext: () => {
-        if (state.stats.energy < 30 && !state.statuses.includes('sleep_deprived')) {
-          state.statuses.push('sleep_deprived');
-        }
-      }
-    },
-    commute: {
-      title: 'Автобус до проходной',
-      text: 'Давка в салоне, запотевшие стёкла и сонные лица заводчан.',
-      actionText: 'Пройти через проходную',
-      onNext: () => {
-        const busCost = info.season === 'winter' ? data.config.dailyCosts.busWinter : data.config.dailyCosts.bus;
-        if (state.stats.money >= busCost) state.stats.money -= busCost;
-        state.stats.energy -= (5 + data.config.seasons[info.season].energyDrain);
-      }
-    },
-    shift: {
-      title: 'Рабочая смена в цеху',
-      text: 'Гул станков, запах масла и стружка под ногами. Работаешь по наряду.',
-      actionText: 'Сдать смену',
-      onNext: () => {
-        const penalty = state.statuses.reduce((acc, id) => acc + (data.statuses[id]?.workPenalty || 0), 0);
-        const failChance = Math.max(0.05, Math.min(0.8, 0.1 + penalty / 100));
-        state.stats.energy -= 20;
-        if (Math.random() < failChance) {
-          state.stats.reputation -= 5;
-          state.stats.mood -= 6;
-          addHistory(`${info.formatted}: Допустил брак на смене (-5 Реп).`);
-        } else {
-          state.stats.skill += 2;
-          state.stats.reputation += 2;
-        }
-        checkPromotion();
-      }
-    },
-    evening: {
-      title: 'Вечер дома',
-      text: 'Смена позади. Ужин, душ и немного времени перед сном.',
-      actionText: 'Лечь спать (следующий день)',
-      onNext: () => endDayRoutine()
+  if (state.phase === 'morning') {
+    state.phase = 'commute';
+    if (state.stats.energy < 30 && !state.statuses.includes('sleep_deprived')) {
+      state.statuses.push('sleep_deprived');
     }
-  };
-
-  const card = phaseCards[state.phase];
-  renderEvent({
-    title: card.title,
-    text: card.text,
-    choices: [{ text: card.actionText }]
-  }, () => {
-    haptic('light');
-    card.onNext();
+  } else if (state.phase === 'commute') {
+    state.stats.energy -= f.commuteEnergy;
+    const busCost = info.season === 'winter' ? 100 : 90;
+    if (state.stats.money >= busCost) state.stats.money -= busCost;
+    state.phase = 'shift1';
     clampStats();
-    advancePhase();
-  });
-}
-
-function advancePhase() {
-  const order = ['morning', 'commute', 'shift', 'evening'];
-  const idx = order.indexOf(state.phase);
-  if (idx < order.length - 1) {
-    state.phase = order[idx + 1];
-  } else {
-    nextCalendarDay();
-  }
-  saveGame();
-  runCurrentPhase();
-}
-
-function handleWeekendAction(action) {
-  haptic('medium');
-  applyEffects(action.effects);
-  if (action.weeklyModifier) state.weeklyModifier = action.weeklyModifier;
-  state.weekendSlotsLeft -= 1;
-
-  if (state.weekendSlotsLeft <= 0) {
+    saveGame();
+    renderGameScreen();
+    if (triggerMeetIfNeeded('master')) return;
+    if (state.dayCount >= 2 && triggerMeetIfNeeded('partner')) return;
+    return;
+  } else if (state.phase === 'shift1') {
+    state.stats.energy -= 10;
+    state.phase = 'shift2';
+  } else if (state.phase === 'shift2') {
+    finishShift('normal');
+    return;
+  } else if (state.phase === 'evening') {
     endDayRoutine();
     nextCalendarDay();
   }
+
+  clampStats();
   saveGame();
-  runCurrentPhase();
+  renderGameScreen();
+}
+
+export function finishShift(mode) {
+  const night = isNightShift();
+  const maxOutput = Math.max(8, Math.round(
+    (state.stats.energy * 0.15) + (state.stats.skill * 0.25) + 10
+  ));
+
+  if (mode === 'normal') {
+    const made = Math.min(state.quota.dailyNorm, maxOutput);
+    state.quota.todayDone = made;
+    state.quota.monthPieces += made;
+    state.stats.energy -= night ? 28 : 18;
+    if (night) {
+      state.stats.health -= 4;
+      state.quota.nightShiftsMonth += 1;
+    }
+    state.stats.skill += 2;
+    if (made < state.quota.dailyNorm) {
+      state.stats.reputation -= 4;
+      state.relations.master.value -= 4;
+      addHistory(`Недовыполнил план (${made}/${state.quota.dailyNorm}).`);
+    } else {
+      state.stats.reputation += 2;
+      state.relations.master.value += 2;
+    }
+  } else if (mode === 'overwork') {
+    const made = maxOutput + 5;
+    state.quota.todayDone = made;
+    state.quota.monthPieces += made;
+    state.stats.energy -= night ? 38 : 28;
+    state.stats.skill += 3;
+    state.quota.overworkStreak += 1;
+    state.relations.master.value += 4;
+    if (state.quota.overworkStreak >= 2) {
+      state.quota.dailyNorm += 3;
+      state.quota.overworkStreak = 0;
+      addHistory(`Мастер поднял твою норму до ${state.quota.dailyNorm} шт/день!`);
+      showEventModal({
+        charId: 'master',
+        title: 'Новая норма выработки',
+        text: `«Молодец, вижу — можешь делать больше. С завтрашнего дня твоя норма — ${state.quota.dailyNorm} деталей в смену. Не сбавляй!»`,
+        choices: [{ text: 'Попал...' }]
+      }, () => {
+        state.phase = 'evening';
+        clampStats();
+        saveGame();
+        renderGameScreen();
+      });
+      return;
+    }
+  } else if (mode === 'stash') {
+    const extra = Math.max(3, Math.floor(maxOutput * 0.35));
+    state.quota.todayDone = state.quota.dailyNorm;
+    state.quota.monthPieces += state.quota.dailyNorm;
+    state.quota.stash += extra;
+    state.stats.energy -= night ? 35 : 25;
+    addHistory(`Сделал норму и спрятал ${extra} дет. в заначку.`);
+  } else if (mode === 'sleep_stash') {
+    const need = state.quota.dailyNorm;
+    state.quota.stash -= need;
+    state.quota.todayDone = need;
+    state.quota.monthPieces += need;
+    state.stats.energy += 20;
+    state.stats.mood += 10;
+
+    if (Math.random() < 0.35) {
+      const mRel = state.relations.master.value;
+      const isGood = mRel >= 65;
+      showEventModal({
+        charId: 'master',
+        title: 'Спалился со сном в цеху!',
+        text: isGood
+          ? 'Виктор Иванович растолкал тебя за станком: «Ты чё творишь? Ладно, я к тебе хорошо отношусь — на первый раз промолчу, но ещё раз увижу — вылетишь».'
+          : 'Виктор Иванович в ярости: «Спишь на смене?! Да ещё и детали мухлюешь! Лишаю премии и пишу докладную!»',
+        choices: [{ text: 'Виноват, Иваныч...' }]
+      }, () => {
+        if (isGood) {
+          state.relations.master.value -= 10;
+        } else {
+          state.relations.master.value -= 20;
+          state.stats.reputation -= 18;
+          state.stats.money = Math.max(0, state.stats.money - 3000);
+        }
+        state.phase = 'evening';
+        clampStats();
+        saveGame();
+        renderGameScreen();
+      });
+      return;
+    } else {
+      addHistory('Удачно поспал на смене и сдал план из заначки!');
+    }
+  }
+
+  state.phase = 'evening';
+  clampStats();
+  saveGame();
+  renderGameScreen();
 }
 
 function endDayRoutine() {
-  // Питание и голод
-  const foodCost = data.config.dailyCosts.food;
-  if (state.stats.money >= foodCost) {
-    state.stats.money -= foodCost;
+  if (state.stats.money >= 350) {
+    state.stats.money -= 350;
     state.statuses = state.statuses.filter(s => s !== 'hungry');
   } else {
     if (!state.statuses.includes('hungry')) state.statuses.push('hungry');
     state.stats.health -= 10;
-    state.stats.energy -= 10;
-    addHistory('Нет денег на еду! Здоровье падает от голода.');
   }
-
-  // Влияние алкоголя на здоровье
-  if (state.stats.alcohol >= 50) {
-    state.stats.health -= Math.floor((state.stats.alcohol - 40) / 10);
-  }
-  if (state.statuses.includes('hangover')) {
-    state.stats.health -= 4;
-    state.statuses = state.statuses.filter(s => s !== 'hangover');
-  }
-
-  // Восстановление сна
-  state.stats.energy += 30;
+  if (state.stats.alcohol >= 50) state.stats.health -= 3;
+  state.stats.energy += 32;
   if (state.stats.energy >= 45) {
     state.statuses = state.statuses.filter(s => s !== 'sleep_deprived');
   }
@@ -196,52 +228,26 @@ function endDayRoutine() {
 function nextCalendarDay() {
   state.date = addDays(state.date, 1);
   state.dayCount += 1;
+  state.quota.todayDone = 0;
+
   const info = getDateInfo(state.date);
+  const f = getFactory();
 
-  // Аванс (25-е) и Зарплата (10-е)
-  const job = data.jobs.find(j => j.id === state.jobId);
   if (info.day === 25) {
-    const advance = Math.round(job.salary * 0.4);
-    state.stats.money += advance;
-    addHistory(`${info.formatted}: Пришёл аванс +${advance.toLocaleString('ru-RU')} ₽.`);
-    haptic('success');
+    const pay = Math.round(f.baseSalary * 0.4);
+    state.stats.money += pay;
+    addHistory(`${info.formatted}: Аванс +${pay.toLocaleString('ru-RU')} ₽.`);
   } else if (info.day === 10) {
-    const mainPay = Math.round(job.salary * 0.6);
-    state.stats.money += mainPay;
-    addHistory(`${info.formatted}: Пришла зарплата +${mainPay.toLocaleString('ru-RU')} ₽.`);
-    haptic('success');
+    let pay = f.payType === 'piece'
+      ? Math.round(f.baseSalary * 0.6 + state.quota.monthPieces * f.pieceRate)
+      : Math.round(f.baseSalary * 0.6 + f.bonus);
+    pay += state.quota.nightShiftsMonth * 1200;
+    state.stats.money += pay;
+    state.quota.monthPieces = 0;
+    state.quota.nightShiftsMonth = 0;
+    addHistory(`${info.formatted}: Зарплата +${pay.toLocaleString('ru-RU')} ₽.`);
   }
 
-  // Проверка сессии на заочке (20 янв и 20 июн)
-  if (state.uni.enrolled && !state.uni.graduated && info.day === 20 && (info.month === 0 || info.month === 5)) {
-    const req = data.config.university.studyRequiredPerSemester;
-    const tuition = data.config.university.tuitionPerSemester;
-    if (state.uni.studyProgress >= req && state.stats.money >= tuition) {
-      state.stats.money -= tuition;
-      state.uni.semester += 1;
-      state.uni.studyProgress = 0;
-      if (state.uni.semester > data.config.university.totalSemesters) {
-        state.uni.graduated = true;
-        addHistory('ПОЗДРАВЛЯЕМ! Диплом ВУЗа получен!');
-      } else {
-        addHistory(`Сессия сдана! Оплачен ${state.uni.semester}-й семестр (-${tuition.toLocaleString('ru-RU')} ₽).`);
-      }
-    } else {
-      state.uni.enrolled = false;
-      state.stats.mood -= 15;
-      addHistory('Отчислен с заочки (не сдана сессия или не хватило на оплату).');
-    }
-  }
-
-  // Применение недельного модификатора в понедельник
-  if (info.dayOfWeek === 1) {
-    state.statuses = state.statuses.filter(s => !['fresh_head', 'no_rest', 'hard_monday'].includes(s));
-    if (state.weeklyModifier) {
-      state.statuses.push(state.weeklyModifier);
-      state.weeklyModifier = null;
-    }
-  }
-
-  state.phase = info.isWeekend ? 'weekend' : 'morning';
-  if (info.isWeekend) state.weekendSlotsLeft = 2;
+  const workToday = isWorkDay(state.dayCount, f.schedule, info.dayOfWeek);
+  state.phase = workToday ? 'morning' : 'dayoff';
 }
