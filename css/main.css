@@ -27,7 +27,6 @@ body {
   display: none !important;
 }
 
-/* Внешний оливково-стальной корпус игры */
 .chassis {
   max-width: 480px;
   margin: 0 auto;
@@ -53,7 +52,6 @@ body {
   padding-bottom: 124px;
 }
 
-/* Верхняя техническая планка */
 .panel-header {
   display: flex;
   justify-content: space-between;
@@ -135,14 +133,14 @@ body {
   gap: 10px;
 }
 
-/* Объёмные тактильные игровые кнопки */
+/* Объёмные кнопки */
 .btn {
   width: 100%;
-  padding: 12px 14px;
+  padding: 11px 13px;
   border: 3px solid var(--border-dark);
   background: var(--panel-bg);
   color: var(--text-main);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -196,7 +194,7 @@ body {
   margin-top: 3px;
 }
 
-/* Игровые карточки и таблички */
+/* Карточки и таблички */
 .card {
   background: var(--panel-bg);
   border: 3px solid var(--border-dark);
@@ -205,13 +203,8 @@ body {
   margin-bottom: 12px;
 }
 
-.intro-card {
-  margin: 12px;
-}
-
-.intro-text p {
-  margin-bottom: 10px;
-}
+.intro-card { margin: 12px; }
+.intro-text p { margin-bottom: 10px; }
 
 .plaque-cream {
   display: inline-block;
@@ -229,14 +222,14 @@ body {
   color: var(--text-dark);
   padding: 1px 7px;
   border: 2px solid var(--border-dark);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 /* Верхняя панель игры */
 .top-bar {
   background: var(--chassis-dark);
   border-bottom: 3px solid var(--border-dark);
-  padding: 10px 12px;
+  padding: 9px 10px;
   position: sticky;
   top: 0;
   z-index: 20;
@@ -249,7 +242,7 @@ body {
 }
 
 .sub-row {
-  margin-top: 6px;
+  margin-top: 5px;
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -267,7 +260,7 @@ body {
   color: var(--text-dark);
   border: 2px solid var(--border-dark);
   padding: 2px 10px;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
   box-shadow: inset -2px -2px 0 var(--cream-dark);
 }
@@ -277,7 +270,7 @@ body {
   color: var(--accent-amber);
   border: 2px solid var(--border-dark);
   padding: 1px 8px;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .badge {
@@ -292,32 +285,32 @@ body {
 .season-spring { background: #366945; color: var(--cream); }
 .season-summer { background: #a87b22; color: var(--text-dark); }
 
-/* Сегментированные полоски характеристик */
+/* 5 быстрых статов (Здоровье, Энергия, Сытость, Настроение, Алкоголь) */
 .quick-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin-top: 8px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin-top: 7px;
 }
 
 .q-stat {
   display: flex;
   align-items: center;
-  gap: 3px;
-  font-size: 11px;
+  gap: 2px;
+  font-size: 10px;
 }
 
 .q-val {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9px;
   color: var(--cream);
-  min-width: 18px;
+  min-width: 15px;
   text-align: right;
 }
 
 .bar {
   flex: 1;
-  height: 10px;
+  height: 9px;
   background: var(--panel-inset);
   border: 2px solid var(--border-dark);
   overflow: hidden;
@@ -330,6 +323,7 @@ body {
 
 .fill.health { background: var(--accent-red); }
 .fill.energy { background: var(--accent-amber); }
+.fill.satiety { background: var(--accent-green); }
 .fill.mood { background: var(--accent-blue); }
 .fill.alcohol { background: #9b59b6; }
 .fill.neutral { background: var(--btn-ochre); }
@@ -337,8 +331,8 @@ body {
 .status-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 5px;
+  margin-top: 7px;
 }
 
 .status-pill {
@@ -364,11 +358,11 @@ body {
   padding: 5px;
   background: var(--chassis-dark);
   border: 3px solid var(--border-dark);
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .location-banner {
-  height: 125px;
+  height: 115px;
   background-color: var(--panel-inset);
   background-size: cover;
   background-position: center;
@@ -387,20 +381,20 @@ body {
 }
 
 .banner-time {
-  font-size: 24px;
+  font-size: 22px;
   color: var(--accent-amber);
   text-shadow: 2px 2px 0 var(--border-dark);
 }
 
 .banner-activity {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--cream);
 }
 
 .quota-card {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   font-size: 13px;
 }
 
@@ -410,15 +404,22 @@ body {
   align-items: center;
 }
 
+.quick-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
 .section-title {
-  font-size: 16px;
+  font-size: 15px;
   text-transform: uppercase;
   color: var(--accent-amber);
   margin-bottom: 8px;
 }
 
 .event-title {
-  font-size: 19px;
+  font-size: 18px;
   color: var(--accent-amber);
   margin-bottom: 8px;
 }
@@ -565,13 +566,15 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px;
+  padding: 12px;
   z-index: 100;
 }
 
 .modal-content {
-  max-width: 410px;
+  max-width: 420px;
   width: 100%;
+  max-height: 88vh;
+  overflow-y: auto;
   background: var(--chassis-bg);
   border: 4px solid var(--border-dark);
   box-shadow: inset 2px 2px 0 var(--chassis-light), 0 6px 0 var(--border-dark);
@@ -588,8 +591,8 @@ body {
 }
 
 .modal-portrait {
-  width: 76px;
-  height: 76px;
+  width: 72px;
+  height: 72px;
   object-fit: cover;
   border: 3px solid var(--cream);
   background: var(--panel-inset);
@@ -613,6 +616,66 @@ body {
   border: 2px solid var(--border-dark);
   padding: 2px 6px;
   margin-bottom: 8px;
+}
+
+/* Вкладки и список еды/аптеки */
+.food-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.food-tab {
+  padding: 7px 4px;
+  font-size: 11px;
+  text-align: center;
+  background: var(--chassis-dark);
+  color: var(--cream);
+  border: 2px solid var(--border-dark);
+  cursor: pointer;
+}
+
+.food-tab.active {
+  background: var(--btn-ochre);
+  color: var(--text-dark);
+  font-weight: 700;
+}
+
+.food-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 50vh;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+
+/* Расчётка (Payslip) */
+.payslip-box {
+  background: var(--cream);
+  color: var(--text-dark);
+  border: 3px solid var(--border-dark);
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.payslip-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px dashed #8a826c;
+}
+
+.payslip-row.total {
+  border-bottom: none;
+  border-top: 2px solid var(--text-dark);
+  margin-top: 6px;
+  padding-top: 8px;
+  font-weight: 700;
+  font-size: 14px;
 }
 
 .gameover-tag {
