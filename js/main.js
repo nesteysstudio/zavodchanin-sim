@@ -1,5 +1,4 @@
 (function () {
-  // Постоянный ключ сохранения — больше никогда не сбрасывается при обновлениях!
   const SAVE_KEY = 'zavodchanin_save_main';
   const LEGACY_KEYS = ['zavodchanin_save_v5', 'zavodchanin_save_v4', 'zavodchanin_save_v3', 'zavodchanin_save_v2'];
   const MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -8,7 +7,7 @@
   const DATA = {
     config: {
       startDate: '2025-09-01',
-      startStats: { money: 6500, health: 90, energy: 85, mood: 75, reputation: 40, skill: 15, alcohol: 10 },
+      startStats: { money: 6500, health: 90, energy: 85, satiety: 80, mood: 75, reputation: 40, skill: 15, alcohol: 10 },
       seasons: {
         autumn: { label: 'Осень' },
         winter: { label: 'Зима' },
@@ -23,12 +22,12 @@
         schedule: '5/2',
         scheduleLabel: '5/2 (только дневные)',
         payType: 'salary',
-        payLabel: 'Оклад 32 000 ₽ + премия до 10 000 ₽',
-        baseSalary: 32000,
-        bonus: 10000,
+        payLabel: 'Оклад 35 000 ₽ + премия до 11 000 ₽',
+        baseSalary: 35000,
+        bonus: 11000,
         wakeTime: '06:30',
         commuteEnergy: 6,
-        desc: 'Спокойный старый завод в 20 минутах на автобусе. Платят скромно, зато высыпаешься.'
+        desc: 'Спокойный старый завод в 20 минутах на автобусе. Платят скромно, зато есть больничный (60% по стажу) и высыпаешься.'
       },
       {
         id: 'mashzavod',
@@ -36,12 +35,12 @@
         schedule: '2/2_day',
         scheduleLabel: '2/2 (только дневные по 11 ч)',
         payType: 'piece',
-        payLabel: 'Сделка: оплата за каждую деталь',
-        baseSalary: 14000,
+        payLabel: 'Сделка: оплата за каждую деталь (больничный 0 ₽)',
+        baseSalary: 0,
         bonus: 0,
         wakeTime: '05:30',
         commuteEnergy: 12,
-        desc: 'Ехать через весь город — вставать в 5:30. Чем выше навык, тем дороже детали даёт мастер.'
+        desc: 'Чистая сделка: сколько наточил — столько и получил. Больничный не оплачивается вообще.'
       },
       {
         id: 'metkombinat',
@@ -49,12 +48,12 @@
         schedule: '2/2_night',
         scheduleLabel: '2/2 (день / ночь, ночные +25%)',
         payType: 'salary',
-        payLabel: 'Оклад 46 000 ₽ + премия 12 000 ₽ + ночные',
-        baseSalary: 46000,
-        bonus: 12000,
+        payLabel: 'Оклад 50 000 ₽ + премия 13 000 ₽ + ночные',
+        baseSalary: 50000,
+        bonus: 13000,
         wakeTime: '05:15',
         commuteEnergy: 15,
-        desc: 'Высокая зарплата с первого месяца, но ночные смены и долгая дорога быстро жрут здоровье.'
+        desc: 'Высокая зарплата и официальный больничный, но ночные смены и дорога сильно выматывают.'
       }
     ],
     characters: {
@@ -74,7 +73,7 @@
         portrait: 'assets/portraits/master.jpg',
         startMet: false,
         startRel: 45,
-        introText: '«Новенький? Я Виктор Иванович, твой мастер. Слушай сюда: я выдаю партии деталей. Успеваешь в срок — живём дружно. Не успеваешь — остаёшься вечерить или выходишь в выходной».'
+        introText: '«Новенький? Я Виктор Иванович, твой мастер. Слушай сюда: я выдаю партии деталей. Не просыпай смены и не тащи в цех температуру — если заболел, оформляй больничный».'
       },
       partner: {
         id: 'partner',
@@ -83,28 +82,37 @@
         portrait: 'assets/portraits/partner.jpg',
         startMet: false,
         startRel: 50,
-        introText: '«Здорово, студент! Я Серёга, тут меня Болтом кличут. Совет на первый день: если на смене попрёт и сделаешь больше нормы — не сдавай всё Иванычу, иначе он тебе норму задерёт. Лишнее прячь в заначку».'
+        introText: '«Здорово, студент! Я Серёга, тут меня Болтом кличут. Совет: следи за сытостью и сном — на голодный желудок у станка сдохнешь, а лишние детали лучше прячь в заначку».'
       }
     },
     statuses: {
-      sleep_deprived: { name: 'Недосып', type: 'debuff', desc: 'Меньше деталей за смену и выше риск брака' },
-      hungry: { name: 'Голод', type: 'debuff', desc: 'Нет денег на еду: -10 здоровья каждый день' }
+      sleep_deprived: { name: 'Недосып', type: 'debuff', desc: 'Меньше деталей и риск проспать утро' },
+      hungry: { name: 'Голод', type: 'debuff', desc: 'Сытость на нуле: -20% к выработке и -5 здоровья в день' },
+      energy_crash: { name: 'Откат от энергетика', type: 'debuff', desc: 'После стимуляторов сильнее клонит в сон' }
     },
     parts: [
-      { id: 1, name: 'Шайба стопорная М12', tier: 1, price: 65, daily: 25, scrapFine: 120 },
-      { id: 5, name: 'Втулка распорная простая', tier: 1, price: 80, daily: 22, scrapFine: 140 }
+      { id: 1, name: 'Шайба стопорная М12', tier: 1, price: 75, daily: 25, scrapFine: 120 },
+      { id: 5, name: 'Втулка распорная простая', tier: 1, price: 90, daily: 22, scrapFine: 140 }
     ],
-    events: []
+    food: [
+      { id: 'c01', cat: 'canteen', name: 'Комплексный обед в столовой', price: 320, satiety: 60, health: 4, energy: 6, mood: 4 },
+      { id: 'e01', cat: 'energy', name: 'Энергетик «Торнадо» 0.45л', price: 95, satiety: 4, health: -4, energy: 18, mood: 4 },
+      { id: 'm01', cat: 'medicine', name: 'Парацетамол и чай с лимоном', price: 180, satiety: 0, health: 6, energy: 0, mood: 0, cureStage: 1 }
+    ],
+    events: [],
+    modifiers: []
   };
 
   let state = null;
+  let activeFoodCat = 'home';
 
   // --- ЗАГРУЗКА JSON В ФОНЕ ---
   async function loadExternalData() {
     try {
-      const [partsRes, eventsRes] = await Promise.all([
-        fetch('./data/parts.json?v=6'),
-        fetch('./data/events.json?v=6')
+      const [partsRes, eventsRes, foodRes] = await Promise.all([
+        fetch('./data/parts.json?v=7'),
+        fetch('./data/events.json?v=7'),
+        fetch('./data/food.json?v=7')
       ]);
       if (partsRes.ok) {
         const p = await partsRes.json();
@@ -112,7 +120,16 @@
       }
       if (eventsRes.ok) {
         const e = await eventsRes.json();
-        if (Array.isArray(e) && e.length > 0) DATA.events = e;
+        if (e && Array.isArray(e.events)) {
+          DATA.events = e.events;
+          DATA.modifiers = Array.isArray(e.modifiers) ? e.modifiers : [];
+        } else if (Array.isArray(e)) {
+          DATA.events = e;
+        }
+      }
+      if (foodRes.ok) {
+        const f = await foodRes.json();
+        if (Array.isArray(f) && f.length > 0) DATA.food = f;
       }
     } catch {}
   }
@@ -141,19 +158,16 @@
     return d.toISOString().slice(0, 10);
   }
 
-  // --- СОХРАНЕНИЕ И МИГРАЦИЯ (НЕ ТЕРЯЕТ ПРОГРЕСС ПРИ ОБНОВЛЕНИЯХ) ---
+  // --- СОХРАНЕНИЕ И МИГРАЦИЯ ---
   function migrateSave(loaded) {
     if (!loaded || typeof loaded !== 'object') return null;
     loaded.stats = { ...DATA.config.startStats, ...(loaded.stats || {}) };
+    if (typeof loaded.stats.satiety !== 'number') loaded.stats.satiety = 80;
     loaded.relations = loaded.relations || {};
     for (const [id, ch] of Object.entries(DATA.characters)) {
-      if (!loaded.relations[id]) {
-        loaded.relations[id] = { met: ch.startMet, value: ch.startRel };
-      }
+      if (!loaded.relations[id]) loaded.relations[id] = { met: ch.startMet, value: ch.startRel };
     }
-    if (!loaded.batch || !loaded.batch.part) {
-      loaded.batch = createNewBatch(loaded.stats.skill || 15, 0);
-    }
+    if (!loaded.batch || !loaded.batch.part) loaded.batch = createNewBatch(loaded.stats.skill || 15, 0);
     if (typeof loaded.batch.overworkCount !== 'number') loaded.batch.overworkCount = 0;
     loaded.quota = {
       normBonus: 0,
@@ -161,14 +175,21 @@
       stash: 0,
       monthPiecePay: 0,
       monthBonusPenalty: 0,
+      monthTruancyFines: 0,
       nightShiftsMonth: 0,
-      ...(loaded.quota || {})
+      workShiftsMonth: 0,
+      sickDaysMonth: 0,
+      advancePaid: 0,
+      ...loaded.quota
     };
     loaded.statuses = Array.isArray(loaded.statuses) ? loaded.statuses : [];
     loaded.lastEventIds = Array.isArray(loaded.lastEventIds) ? loaded.lastEventIds : [];
     loaded.history = Array.isArray(loaded.history) ? loaded.history : [];
     if (typeof loaded.livesWithMom !== 'boolean') loaded.livesWithMom = true;
+    if (typeof loaded.morningChecked !== 'boolean') loaded.morningChecked = false;
     if (typeof loaded.eveningEventChecked !== 'boolean') loaded.eveningEventChecked = false;
+    if (loaded.illness === undefined) loaded.illness = null;
+    if (loaded.lunchContainer === undefined) loaded.lunchContainer = null;
     return loaded;
   }
 
@@ -200,7 +221,7 @@
     } catch { return false; }
   }
 
-  // --- ГЕНЕРАЦИЯ ПАРТИИ ДЕТАЛЕЙ ---
+  // --- ПАРТИЯ ДЕТАЛЕЙ ---
   function createNewBatch(skill, normBonus = 0) {
     let maxTier = 1;
     if (skill >= 75) maxTier = 4;
@@ -214,27 +235,12 @@
 
     let dailyNorm = Math.max(18, Math.min(26, part.daily)) + normBonus;
     let shiftsTotal = 4;
+    if (part.tier === 1) shiftsTotal = 4 + Math.floor(Math.random() * 3);
+    else if (part.tier === 2) shiftsTotal = 8 + Math.floor(Math.random() * 7);
+    else if (part.tier === 3) shiftsTotal = 18 + Math.floor(Math.random() * 13);
+    else { dailyNorm = 20 + normBonus; shiftsTotal = 35 + Math.floor(Math.random() * 16); }
 
-    if (part.tier === 1) {
-      shiftsTotal = 4 + Math.floor(Math.random() * 3);
-    } else if (part.tier === 2) {
-      shiftsTotal = 8 + Math.floor(Math.random() * 7);
-    } else if (part.tier === 3) {
-      shiftsTotal = 18 + Math.floor(Math.random() * 13);
-    } else {
-      dailyNorm = 20 + normBonus;
-      shiftsTotal = 35 + Math.floor(Math.random() * 16);
-    }
-
-    return {
-      part,
-      dailyNorm,
-      total: dailyNorm * shiftsTotal,
-      done: 0,
-      shiftsTotal,
-      shiftsLeft: shiftsTotal,
-      overworkCount: 0
-    };
+    return { part, dailyNorm, total: dailyNorm * shiftsTotal, done: 0, shiftsTotal, shiftsLeft: shiftsTotal, overworkCount: 0 };
   }
 
   function startNewGame(factory) {
@@ -250,7 +256,10 @@
       phase: 'morning',
       livesWithMom: true,
       extraShiftOwed: false,
+      morningChecked: false,
       eveningEventChecked: false,
+      illness: null,
+      lunchContainer: { name: 'Гречка с котлетой (от мамы)', satiety: 48, health: 4, mood: 4 },
       stats: { ...DATA.config.startStats },
       relations,
       batch: createNewBatch(startSkill, 0),
@@ -260,7 +269,11 @@
         stash: 0,
         monthPiecePay: 0,
         monthBonusPenalty: 0,
-        nightShiftsMonth: 0
+        monthTruancyFines: 0,
+        nightShiftsMonth: 0,
+        workShiftsMonth: 0,
+        sickDaysMonth: 0,
+        advancePaid: 0
       },
       statuses: [],
       lastEventIds: [],
@@ -272,7 +285,7 @@
   }
 
   function clampStats() {
-    ['health', 'energy', 'mood', 'reputation', 'skill', 'alcohol'].forEach(k => {
+    ['health', 'energy', 'satiety', 'mood', 'reputation', 'skill', 'alcohol'].forEach(k => {
       state.stats[k] = Math.max(0, Math.min(100, Math.round(state.stats[k])));
     });
     Object.values(state.relations).forEach(r => {
@@ -286,7 +299,7 @@
     if (state.history.length > 50) state.history.pop();
   }
 
-  // --- ЛОГИКА СМЕНЫ И СОБЫТИЙ ---
+  // --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
   function getFactory() {
     return DATA.factories.find(f => f.id === state.factoryId) || DATA.factories[0];
   }
@@ -308,12 +321,12 @@
     if (s.health <= 0) {
       state.gameOver = {
         title: 'Здоровье на нуле',
-        desc: s.alcohol >= 60 ? 'Алкоголь добил организм.' : 'Недосып, голод и смены довели до реанимации.'
+        desc: s.alcohol >= 60 ? 'Алкоголь добил организм.' : 'Болезни, голод и смены без отдыха довели до реанимации.'
       };
     } else if (s.reputation <= 0) {
       state.gameOver = {
         title: 'Увольнение по статье',
-        desc: 'Виктор Иванович подписал приказ об увольнении. Заводская проходная закрыта.'
+        desc: 'Виктор Иванович подписал приказ об увольнении за прогулы и провалы плана.'
       };
     } else if (state.livesWithMom && state.relations.mom.value <= 0) {
       state.gameOver = {
@@ -355,8 +368,9 @@
     return false;
   }
 
+  // --- СЛУЧАЙНЫЕ СОБЫТИЯ (40% НА КАЖДОЙ ФАЗЕ, 200+ ВАРИАЦИЙ) ---
   function tryTriggerRandomEvent(phase, onAfter) {
-    if (Math.random() > 0.60 || DATA.events.length === 0) return false;
+    if (Math.random() > 0.40 || DATA.events.length === 0) return false;
 
     const pool = DATA.events.filter(ev => {
       if (!ev.phases.includes(phase)) return false;
@@ -367,11 +381,18 @@
     });
 
     if (pool.length === 0) return false;
-    const picked = pool[Math.floor(Math.random() * pool.length)];
-    state.lastEventIds.push(picked.id);
-    if (state.lastEventIds.length > 12) state.lastEventIds.shift();
+    const base = pool[Math.floor(Math.random() * pool.length)];
+    state.lastEventIds.push(base.id);
+    if (state.lastEventIds.length > 14) state.lastEventIds.shift();
 
-    showEventModal(picked, (choice) => {
+    // Подмешиваем контекстный модификатор ситуации
+    let text = base.text;
+    if (DATA.modifiers.length > 0 && Math.random() < 0.75) {
+      const mod = DATA.modifiers[Math.floor(Math.random() * DATA.modifiers.length)];
+      text = mod.prefix + text;
+    }
+
+    showEventModal({ ...base, text }, (choice) => {
       if (choice && choice.effects) applyEffects(choice.effects);
       saveGame();
       renderGameScreen();
@@ -380,10 +401,103 @@
     return true;
   }
 
-  function advanceTime() {
-    if (!state || checkGameOver()) return;
+  // --- УТРЕННИЙ ПОДЪЁМ И ШАНС ПРОСПАТЬ ---
+  function handleMorningWake(action) {
     const f = getFactory();
     const info = getDateInfo(state.date);
+
+    // Шанс, что мама соберёт контейнер с обедом
+    if (state.livesWithMom && !state.lunchContainer) {
+      const chance = state.relations.mom.value >= 75 ? 0.65 : (state.relations.mom.value >= 45 ? 0.35 : 0.1);
+      if (Math.random() < chance) {
+        const momMeals = DATA.food.filter(x => x.cat === 'home');
+        const picked = momMeals[Math.floor(Math.random() * momMeals.length)];
+        state.lunchContainer = {
+          name: `${picked.name} (от мамы)`,
+          satiety: picked.satiety,
+          health: picked.health,
+          mood: picked.mood
+        };
+        addHistory(`Мама собрала тебе контейнер на смену: ${picked.name}.`);
+      }
+    }
+
+    if (action === 'wake_normal') {
+      if (state.stats.energy >= 40) {
+        state.morningChecked = true;
+        state.phase = 'commute';
+        state.stats.energy -= f.commuteEnergy;
+        state.stats.satiety -= 8;
+        const busCost = info.season === 'winter' ? 100 : 90;
+        if (state.stats.money >= busCost) state.stats.money -= busCost;
+        clampStats();
+        saveGame();
+        renderGameScreen();
+        tryTriggerRandomEvent('commute');
+      } else {
+        // ПРОСПАЛ РАБОТУ!
+        state.stats.reputation -= 12;
+        state.relations.master.value -= 12;
+        state.quota.monthTruancyFines += 1500;
+        state.stats.energy += 15;
+        state.stats.mood -= 10;
+        state.phase = 'evening';
+        state.morningChecked = true;
+        addHistory(`${info.formatted}: ПРОСПАЛ СМЕНУ! Прогул, штраф 1 500 ₽ и -12 Репутации.`);
+        clampStats();
+        saveGame();
+        showEventModal({
+          charId: 'master',
+          title: 'ТЫ ПРОСПАЛ РАБОТУ!',
+          text: 'Из-за сильной усталости ты выключил будильник во сне и открыл глаза только в полдень. На телефоне 5 пропущенных от Виктора Ивановича: «Ставлю тебе прогул и лишаю 1 500 ₽ премии!»',
+          choices: [{ text: 'Чёрт, надо следить за энергией...' }]
+        }, () => renderGameScreen());
+      }
+    } else if (action === 'wake_coffee') {
+      if (state.stats.money >= 120) state.stats.money -= 120;
+      state.stats.energy += 20;
+      state.stats.health -= 4;
+      state.statuses.push('energy_crash');
+      state.morningChecked = true;
+      state.phase = 'commute';
+      state.stats.energy -= f.commuteEnergy;
+      state.stats.satiety -= 8;
+      addHistory('Выпил энергетик с утра, чтобы не проспать.');
+      clampStats();
+      saveGame();
+      renderGameScreen();
+      tryTriggerRandomEvent('commute');
+    } else if (action === 'take_sick_leave') {
+      if (state.illness) {
+        state.illness.onSickLeave = true;
+        state.phase = 'evening';
+        state.morningChecked = true;
+        addHistory(`${info.formatted}: Оформил официальный больничный лист у врача.`);
+        clampStats();
+        saveGame();
+        renderGameScreen();
+      }
+    }
+  }
+
+  // --- ГЛАВНАЯ КНОПКА ПЕРЕМОТКИ ВРЕМЕНИ ---
+  function advanceTime() {
+    if (!state || checkGameOver()) return;
+    const info = getDateInfo(state.date);
+
+    // Если на официальном больничном — день проходит дома в лечении
+    if (state.illness && state.illness.onSickLeave) {
+      state.quota.sickDaysMonth += 1;
+      state.illness.daysSick += 1;
+      state.stats.energy += 15;
+      state.stats.health += 4;
+      addHistory(`${info.formatted}: День на больничном (дней: ${state.quota.sickDaysMonth}).`);
+      endDayRoutine(true);
+      nextCalendarDay();
+      saveGame();
+      renderGameScreen();
+      return;
+    }
 
     if (state.phase === 'dayoff') {
       if (!state.eveningEventChecked) {
@@ -399,15 +513,16 @@
     }
 
     if (state.phase === 'morning') {
-      state.phase = 'commute';
-      if (state.stats.energy < 30 && !state.statuses.includes('sleep_deprived')) {
-        state.statuses.push('sleep_deprived');
+      if (!state.morningChecked) {
+        state.morningChecked = true;
+        saveGame();
+        if (tryTriggerRandomEvent('morning', () => renderGameScreen())) return;
       }
+      handleMorningWake('wake_normal');
+      return;
     } else if (state.phase === 'commute') {
-      state.stats.energy -= f.commuteEnergy;
-      const busCost = info.season === 'winter' ? 100 : 90;
-      if (state.stats.money >= busCost) state.stats.money -= busCost;
       state.phase = 'shift1';
+      state.stats.satiety -= 10;
       clampStats();
       saveGame();
       renderGameScreen();
@@ -416,8 +531,16 @@
       tryTriggerRandomEvent('shift1');
       return;
     } else if (state.phase === 'shift1') {
-      state.stats.energy -= 12;
+      // На голодный желудок энергия тратится вдвое сильнее!
+      const hungerDrain = state.stats.satiety < 25 ? 20 : 12;
+      state.stats.energy -= hungerDrain;
+      state.stats.satiety -= 12;
       state.phase = 'shift2';
+      clampStats();
+      saveGame();
+      renderGameScreen();
+      tryTriggerRandomEvent('shift2');
+      return;
     } else if (state.phase === 'shift2') {
       runAutoShift();
       return;
@@ -436,23 +559,31 @@
     renderGameScreen();
   }
 
-  // --- АВТОМАТИЧЕСКИЙ РАСЧЁТ ВЫРАБОТКИ ПО ПОКАЗАТЕЛЯМ ---
+  // --- РАСЧЁТ ВЫРАБОТКИ (ЭНЕРГИЯ + СЫТОСТЬ + БОЛЕЗНЬ) ---
   function getPerformanceMultiplier() {
     let mult = 1.0;
     const e = state.stats.energy;
+    const sat = state.stats.satiety;
     const m = state.stats.mood;
 
-    if (e < 25) mult -= 0.30;
-    else if (e < 45) mult -= 0.15;
-    else if (e >= 75) mult += 0.15;
-    else if (e >= 60) mult += 0.08;
+    if (e < 25) mult -= 0.25;
+    else if (e < 45) mult -= 0.12;
+    else if (e >= 75) mult += 0.12;
 
-    if (state.statuses.includes('sleep_deprived')) mult -= 0.15;
-    if (m < 30) mult -= 0.10;
-    else if (m >= 75) mult += 0.10;
+    if (sat < 15) mult -= 0.35;
+    else if (sat < 35) mult -= 0.20;
+    else if (sat >= 70) mult += 0.08;
+
+    if (state.illness) {
+      mult -= (0.20 * state.illness.stage);
+    }
+
+    if (state.statuses.includes('sleep_deprived')) mult -= 0.12;
+    if (m < 30) mult -= 0.08;
+    else if (m >= 75) mult += 0.08;
 
     mult += Math.floor(state.stats.skill / 25) * 0.05;
-    return mult;
+    return Math.max(0.2, mult);
   }
 
   function runAutoShift() {
@@ -463,11 +594,11 @@
     state.extraShiftOwed = false;
 
     const mult = getPerformanceMultiplier();
-    const produced = Math.max(4, Math.round(b.dailyNorm * mult));
+    const produced = Math.max(3, Math.round(b.dailyNorm * mult));
 
     let scrapChance = 0.03;
-    if (state.statuses.includes('sleep_deprived')) scrapChance += 0.07;
-    if (state.stats.energy < 25) scrapChance += 0.05;
+    if (state.statuses.includes('sleep_deprived')) scrapChance += 0.06;
+    if (state.illness) scrapChance += 0.06 * state.illness.stage;
     scrapChance = Math.max(0.01, scrapChance - state.stats.skill * 0.0004);
 
     let scrap = 0;
@@ -476,21 +607,23 @@
 
     const good = Math.max(1, produced - scrap);
 
-    state.stats.energy -= night ? 30 : 22;
+    // На голодный желудок тратится сильно больше сил!
+    const hungerExtraDrain = state.stats.satiety < 20 ? 14 : (state.stats.satiety < 40 ? 6 : 0);
+    state.stats.energy -= (night ? 28 : 20) + hungerExtraDrain;
+    state.stats.satiety -= 14;
+
     if (night) {
       state.stats.health -= 4;
       state.quota.nightShiftsMonth += 1;
     }
+    state.quota.workShiftsMonth += 1;
     state.stats.skill += 2;
     b.shiftsLeft -= 1;
 
     if (scrap > 0) {
       const fine = scrap * part.scrapFine;
-      if (f.payType === 'piece') {
-        state.quota.monthPiecePay = Math.max(0, state.quota.monthPiecePay - fine);
-      } else {
-        state.quota.monthBonusPenalty += fine;
-      }
+      if (f.payType === 'piece') state.quota.monthPiecePay = Math.max(0, state.quota.monthPiecePay - fine);
+      else state.quota.monthBonusPenalty += fine;
       state.stats.reputation -= 2 * scrap;
       addHistory(`Брак (${scrap} шт. «${part.name}»): вычет ${fine} ₽.`);
     }
@@ -504,7 +637,7 @@
         choices: [
           {
             text: `Сдать всё мастеру (${good} шт.)`,
-            hint: `Быстрее закроешь партию, +3 Мастер. Внимание: 2 раза за партию = поднимет норму!`,
+            hint: `Быстрее закроешь партию, +3 Мастер. 2 раза за партию = поднимет норму!`,
             action: 'give_master'
           },
           {
@@ -553,7 +686,7 @@
     if (f.payType === 'piece') state.quota.monthPiecePay += good * part.price;
 
     if (good < b.dailyNorm) {
-      addHistory(`Усталость дала о себе знать: сделано ${good} из ${b.dailyNorm} шт.`);
+      addHistory(`Выработка ниже нормы: сделано ${good} из ${b.dailyNorm} шт.`);
     } else {
       state.stats.reputation += 1;
       addHistory(`Спокойно выполнил норму (${good} шт.).`);
@@ -572,7 +705,8 @@
     state.quota.todayDone = need;
     b.done += need;
     b.shiftsLeft -= 1;
-    state.stats.energy += 25;
+    state.quota.workShiftsMonth += 1;
+    state.stats.energy += 24;
     state.stats.mood += 10;
     if (f.payType === 'piece') state.quota.monthPiecePay += need * b.part.price;
 
@@ -582,8 +716,8 @@
         charId: 'master',
         title: 'Спалился со сном в цеху!',
         text: isGood
-          ? 'Виктор Иванович растолкал тебя за станком: «Ты чё творишь? Ладно, я к тебе хорошо отношусь — на первый раз промолчу, но больше не попадайся».'
-          : 'Виктор Иванович в ярости: «Спишь на смене?! Да ещё и детали мухлюешь! Лишаю премии и пишу докладную!»',
+          ? 'Виктор Иванович растолкал тебя за станком: «Ладно, на первый раз промолчу, но больше не попадайся».'
+          : 'Виктор Иванович в ярости: «Спишь на смене?! Лишаю премии и пишу докладную!»',
         choices: [{ text: 'Виноват, Иваныч...' }]
       }, () => {
         if (isGood) state.relations.master.value -= 10;
@@ -626,12 +760,12 @@
         choices: [
           {
             text: `Остаться вечерить (добить ${rem} шт. сейчас)`,
-            hint: '-28 Энергия, -8 Настроение, завтра Недосып. Партия закрыта без штрафа.',
+            hint: '-28 Энергия, -12 Сытость, завтра Недосып. Партия закрыта без штрафа.',
             action: 'overtime_night'
           },
           {
             text: 'Выйти в доп. смену в свой выходной',
-            hint: 'Ближайший выходной станет рабочим, -6 Настроение. Без штрафа.',
+            hint: 'Ближайший выходной станет рабочим, -6 Настроение.',
             action: 'extra_shift'
           },
           {
@@ -643,6 +777,7 @@
       }, (ch) => {
         if (ch.action === 'overtime_night') {
           state.stats.energy -= 28;
+          state.stats.satiety -= 12;
           state.stats.mood -= 8;
           if (!state.statuses.includes('sleep_deprived')) state.statuses.push('sleep_deprived');
           if (f.payType === 'piece') state.quota.monthPiecePay += rem * b.part.price;
@@ -674,53 +809,256 @@
     renderGameScreen();
   }
 
+  // --- КОНЕЦ ДНЯ, БОЛЕЗНИ, ГОСПИТАЛИЗАЦИЯ ---
   function endDayRoutine(isDayOff) {
-    if (state.stats.money >= 350) {
-      state.stats.money -= 350;
-      state.statuses = state.statuses.filter(s => s !== 'hungry');
-    } else {
+    const info = getDateInfo(state.date);
+
+    // Голод бьёт по здоровью
+    if (state.stats.satiety < 15) {
       if (!state.statuses.includes('hungry')) state.statuses.push('hungry');
-      state.stats.health -= 10;
+      state.stats.health -= 5;
+      addHistory('Сильный голод! Здоровье снижается.');
+    } else {
+      state.statuses = state.statuses.filter(s => s !== 'hungry');
     }
+
+    // Откат от энергетиков
+    if (state.statuses.includes('energy_crash')) {
+      state.stats.energy -= 10;
+      state.statuses = state.statuses.filter(s => s !== 'energy_crash');
+    }
+
     if (state.stats.alcohol >= 50) state.stats.health -= 3;
 
-    // Сбалансированное восстановление сна: +22 в будни, +34 в выходной
+    // Прогрессия болезни или шанс заболеть
+    if (state.illness) {
+      state.stats.health -= (3 * state.illness.stage);
+      if (!state.illness.treatedToday) {
+        state.illness.stage += 1;
+        addHistory(`Болезнь «${state.illness.name}» усилилась (стадия ${state.illness.stage}/3)! Прими лекарства в Аптеке.`);
+      }
+      state.illness.treatedToday = false;
+
+      // Стадия 4 -> ГОСПИТАЛИЗАЦИЯ В БОЛЬНИЦУ!
+      if (state.illness.stage >= 4) {
+        const hospCost = Math.min(state.stats.money, 4500);
+        state.stats.money -= hospCost;
+        state.stats.health = 65;
+        state.stats.energy = 60;
+        state.quota.sickDaysMonth += 5;
+        state.illness = null;
+        addHistory(`ГОСПИТАЛИЗАЦИЯ! Попал в больницу на 5 дней с осложнением (-${hospCost} ₽ на лекарства).`);
+        showEventModal({
+          charId: 'mom',
+          title: '🏥 ТЫ ПОПАЛ В БОЛЬНИЦУ!',
+          text: `Ты запустил болезнь и свалился с высокой температурой. Врачи положили тебя в стационар на 5 дней (оформлен больничный). На лекарства ушло ${hospCost} ₽. Не тяни с таблетками в следующий раз!`,
+          choices: [{ text: 'Выписаться и вернуться домой' }]
+        }, () => renderGameScreen());
+        for (let i = 0; i < 4; i++) {
+          state.date = addDays(state.date, 1);
+          state.dayCount += 1;
+        }
+        return;
+      }
+    } else {
+      // Шанс заболеть при низкой энергии/здоровье или холоде
+      let sickChance = 0.02;
+      if (info.season === 'winter' || info.season === 'autumn') sickChance += 0.03;
+      if (state.stats.energy < 25) sickChance += 0.06;
+      if (state.stats.health < 50) sickChance += 0.05;
+      if (Math.random() < sickChance) {
+        const names = ['ОРВИ / Простуда', 'Продуло спину в цеху', 'Острый бронхит'];
+        const pickedName = names[Math.floor(Math.random() * names.length)];
+        state.illness = { name: pickedName, stage: 1, onSickLeave: false, daysSick: 0, treatedToday: false };
+        addHistory(`Ты заболел: ${pickedName} (стадия 1). Купи лекарства или возьми больничный!`);
+      }
+    }
+
+    // Сон
     state.stats.energy += isDayOff ? 34 : 22;
-    if (state.stats.energy >= 45) state.statuses = state.statuses.filter(s => s !== 'sleep_deprived');
+    if (state.stats.energy < 35 && !state.statuses.includes('sleep_deprived')) {
+      state.statuses.push('sleep_deprived');
+    } else if (state.stats.energy >= 45) {
+      state.statuses = state.statuses.filter(s => s !== 'sleep_deprived');
+    }
+
+    // Мама может подкинуть еды вечером, если совсем пусто
+    if (state.livesWithMom && state.stats.satiety < 25 && state.relations.mom.value >= 50) {
+      state.stats.satiety += 25;
+      addHistory('Мама покормила тебя горячим супом перед сном.');
+    }
+
     clampStats();
   }
 
+  // --- СЛЕДУЮЩИЙ ДЕНЬ, АВАНС (25-е) И ПОЛНАЯ РАСЧЁТКА (10-е) ---
   function nextCalendarDay() {
     state.date = addDays(state.date, 1);
     state.dayCount += 1;
     state.quota.todayDone = 0;
+    state.morningChecked = false;
     state.eveningEventChecked = false;
 
     const info = getDateInfo(state.date);
     const f = getFactory();
 
+    // АВАНС 25-го числа (40% от оклада; на сделке — 0 ₽!)
     if (info.day === 25) {
-      const pay = Math.round(f.baseSalary * 0.4);
-      state.stats.money += pay;
-      addHistory(`${info.formatted}: Аванс +${pay.toLocaleString('ru-RU')} ₽.`);
-    } else if (info.day === 10) {
-      let pay = 0;
       if (f.payType === 'piece') {
-        pay = Math.round(f.baseSalary * 0.6 + state.quota.monthPiecePay);
+        showPayslipModal('АВАНС (25-е число)', `
+          <div class="payslip-box">
+            <div class="payslip-row"><span>Система оплаты:</span><span>Сдельная</span></div>
+            <div class="payslip-row"><span>Аванс по договору:</span><span>0 ₽</span></div>
+            <div class="payslip-row total"><span>К ВЫПЛАТЕ:</span><span>0 ₽</span></div>
+          </div>
+          <p class="muted">На сделке вся выплата приходит 10-го числа по закрытым деталям.</p>
+        `);
       } else {
-        const finalBonus = Math.max(0, f.bonus - state.quota.monthBonusPenalty);
-        pay = Math.round(f.baseSalary * 0.6 + finalBonus);
+        const adv = Math.round(f.baseSalary * 0.4);
+        state.stats.money += adv;
+        state.quota.advancePaid = adv;
+        addHistory(`${info.formatted}: Получен аванс +${adv.toLocaleString('ru-RU')} ₽.`);
+        showPayslipModal('ПОЛУЧЕН АВАНС (25-е число)', `
+          <div class="payslip-box">
+            <div class="payslip-row"><span>Завод:</span><span>${f.name.split('(')[0]}</span></div>
+            <div class="payslip-row"><span>Аванс (40% оклада):</span><span>+${adv.toLocaleString('ru-RU')} ₽</span></div>
+            <div class="payslip-row total"><span>ЗАЧИСЛЕНО НА КАРТУ:</span><span>+${adv.toLocaleString('ru-RU')} ₽</span></div>
+          </div>
+        `);
       }
-      pay += state.quota.nightShiftsMonth * 1200;
-      state.stats.money += pay;
+    }
+
+    // ПОЛНАЯ РАСЧЁТКА 10-го числа
+    if (info.day === 10) {
+      let basePart = 0;
+      let bonusPart = 0;
+      let sickPay = 0;
+      const nightPay = state.quota.nightShiftsMonth * 1200;
+      const penalties = state.quota.monthBonusPenalty + state.quota.monthTruancyFines;
+
+      if (f.payType === 'piece') {
+        basePart = state.quota.monthPiecePay;
+        // На сделке больничный = 0 ₽ по требованию игрока
+        sickPay = 0;
+      } else {
+        // Остаток оклада за вычетом аванса (пропорционально сменам, минимум 60% оклада если без прогулов)
+        basePart = Math.max(0, Math.round(f.baseSalary * 0.6));
+        bonusPart = Math.max(0, f.bonus - penalties);
+        // Больничный по закону РФ при стаже до 5 лет = 60% среднего дневного заработка
+        const dailyAvg = Math.round(f.baseSalary / 22);
+        sickPay = Math.round(dailyAvg * 0.6 * state.quota.sickDaysMonth);
+      }
+
+      const grossTotal = basePart + bonusPart + nightPay + sickPay;
+      const ndfl = Math.round(grossTotal * 0.13);
+      const netPay = Math.max(0, grossTotal - ndfl);
+
+      state.stats.money += netPay;
+      addHistory(`${info.formatted}: Зарплата по расчётке +${netPay.toLocaleString('ru-RU')} ₽.`);
+
+      showPayslipModal('РАСЧЁТНЫЙ ЛИСТОК (ЗАРПЛАТА)', `
+        <div class="payslip-box">
+          <div class="payslip-row"><span>${f.payType === 'piece' ? 'Сдельная выработка:' : 'Оклад (остаток 60%):'}</span><span>+${basePart.toLocaleString('ru-RU')} ₽</span></div>
+          ${f.payType === 'salary' ? `<div class="payslip-row"><span>Премия (с учётом вычетов):</span><span>+${bonusPart.toLocaleString('ru-RU')} ₽</span></div>` : ''}
+          <div class="payslip-row"><span>Ночные смены (${state.quota.nightShiftsMonth} шт.):</span><span>+${nightPay.toLocaleString('ru-RU')} ₽</span></div>
+          <div class="payslip-row"><span>Больничный (${state.quota.sickDaysMonth} дн., ${f.payType === 'piece' ? 'сделка 0%' : 'стаж <5 лет: 60%'}):</span><span>+${sickPay.toLocaleString('ru-RU')} ₽</span></div>
+          <div class="payslip-row"><span>Штрафы / брак / прогулы:</span><span>-${penalties.toLocaleString('ru-RU')} ₽</span></div>
+          <div class="payslip-row"><span>НДФЛ (13%):</span><span>-${ndfl.toLocaleString('ru-RU')} ₽</span></div>
+          <div class="payslip-row total"><span>К ВЫПЛАТЕ НА КАРТУ:</span><span>+${netPay.toLocaleString('ru-RU')} ₽</span></div>
+        </div>
+      `);
+
       state.quota.monthPiecePay = 0;
       state.quota.monthBonusPenalty = 0;
+      state.quota.monthTruancyFines = 0;
       state.quota.nightShiftsMonth = 0;
-      addHistory(`${info.formatted}: Зарплата +${pay.toLocaleString('ru-RU')} ₽.`);
+      state.quota.workShiftsMonth = 0;
+      state.quota.sickDaysMonth = 0;
+      state.quota.advancePaid = 0;
     }
 
     const workToday = isWorkDay(state.dayCount, f.schedule, info.dayOfWeek);
     state.phase = workToday ? 'morning' : 'dayoff';
+  }
+
+  // --- ЕДА, КОНТЕЙНЕР И АПТЕКА ---
+  function openFoodModal(defaultCat = 'home') {
+    activeFoodCat = defaultCat;
+    renderFoodModal();
+    document.getElementById('food-modal').classList.remove('hidden');
+  }
+
+  function renderFoodModal() {
+    document.getElementById('food-modal-stats').textContent =
+      `Деньги: ${state.stats.money.toLocaleString('ru-RU')} ₽ · Сытость: ${state.stats.satiety}/100 · Здоровье: ${state.stats.health}/100 · Энергия: ${state.stats.energy}/100`;
+
+    document.querySelectorAll('.food-tab').forEach(t => {
+      t.classList.toggle('active', t.dataset.cat === activeFoodCat);
+    });
+
+    const list = document.getElementById('food-list');
+    list.innerHTML = '';
+
+    // Если есть контейнер от мамы — показываем его первым!
+    if (state.lunchContainer && (activeFoodCat === 'home' || activeFoodCat === 'canteen')) {
+      const c = state.lunchContainer;
+      const btn = document.createElement('button');
+      btn.className = 'btn ochre';
+      btn.innerHTML = `🥡 Съесть контейнер: ${c.name}<span class="choice-hint">Бесплатно! +${c.satiety} Сытость, +${c.health} Здоровье, +${c.mood} Настроение</span>`;
+      btn.addEventListener('click', () => {
+        state.stats.satiety += c.satiety;
+        state.stats.health += c.health;
+        state.stats.mood += c.mood;
+        state.lunchContainer = null;
+        addHistory(`Съел домашний контейнер: ${c.name}.`);
+        clampStats(); saveGame(); renderGameScreen(); renderFoodModal();
+      });
+      list.appendChild(btn);
+    }
+
+    const items = DATA.food.filter(item => item.cat === activeFoodCat);
+    items.forEach(item => {
+      if (item.needMom && !state.livesWithMom) return;
+      const btn = document.createElement('button');
+      btn.className = 'btn';
+      const canAfford = state.stats.money >= item.price;
+      const isHomeNoMomRel = item.cat === 'home' && state.relations.mom.value < 25;
+      btn.disabled = !canAfford || isHomeNoMomRel;
+
+      const priceLabel = item.price === 0 ? 'Бесплатно (дома)' : `${item.price} ₽`;
+      const parts = [];
+      if (item.satiety) parts.push(`+${item.satiety} Сытость`);
+      if (item.energy) parts.push(`${item.energy > 0 ? '+' : ''}${item.energy} Энергия`);
+      if (item.health) parts.push(`${item.health > 0 ? '+' : ''}${item.health} Здоровье`);
+      if (item.cureStage) parts.push(`Лечит болезнь (-${item.cureStage} ст.)`);
+
+      btn.innerHTML = `${item.name} — <strong>${priceLabel}</strong><span class="choice-hint">${parts.join(' · ')}</span>`;
+      btn.addEventListener('click', () => {
+        if (item.price > 0) state.stats.money -= item.price;
+        state.stats.satiety += item.satiety || 0;
+        state.stats.health += item.health || 0;
+        state.stats.energy += item.energy || 0;
+        state.stats.mood += item.mood || 0;
+        if (item.sober) state.stats.alcohol -= item.sober;
+        if (item.cat === 'energy' && item.energy >= 15) {
+          if (!state.statuses.includes('energy_crash')) state.statuses.push('energy_crash');
+        }
+        if (item.cureStage && state.illness) {
+          state.illness.treatedToday = true;
+          state.illness.stage -= item.cureStage;
+          if (state.illness.stage <= 0) {
+            addHistory(`Вылечился от «${state.illness.name}»!`);
+            state.illness = null;
+          } else {
+            addHistory(`Принял «${item.name}» — болезнь отступает (стадия ${state.illness.stage}).`);
+          }
+        } else {
+          addHistory(`Употребил: ${item.name}.`);
+        }
+        clampStats(); saveGame(); renderGameScreen(); renderFoodModal();
+      });
+      list.appendChild(btn);
+    });
   }
 
   // --- ОТРИСОВКА UI ---
@@ -764,7 +1102,7 @@
     document.getElementById('ui-job').textContent = f.name.split('(')[0].trim();
 
     const phaseMeta = {
-      morning: { time: night ? '17:30' : f.wakeTime, act: state.extraShiftOwed ? 'Подъём (ДОП. СМЕНА)' : 'Подъём и сборы дома' },
+      morning: { time: night ? '17:30' : f.wakeTime, act: state.extraShiftOwed ? 'Подъём (ДОП. СМЕНА)' : 'Утро: подъём и сборы' },
       commute: { time: night ? '19:00' : '07:15', act: 'Дорога на автобусе до завода' },
       shift1:  { time: night ? '20:00' : '08:00', act: night ? 'Ночная смена (1-я половина)' : 'Смена у станка (1-я половина)' },
       shift2:  { time: night ? '02:00' : '13:00', act: 'Смена (2-я половина · выработка)' },
@@ -774,21 +1112,31 @@
 
     document.getElementById('ui-clock').textContent = phaseMeta.time;
     document.getElementById('banner-time').textContent = phaseMeta.time;
-    document.getElementById('banner-activity').textContent = phaseMeta.act;
+    document.getElementById('banner-activity').textContent =
+      (state.illness && state.illness.onSickLeave) ? `🏥 На больничном (${state.illness.name})` : phaseMeta.act;
 
-    // Полоски и точные цифры
+    // 5 шкал + точные цифры
     document.getElementById('bar-health').style.width = `${state.stats.health}%`;
     document.getElementById('bar-energy').style.width = `${state.stats.energy}%`;
+    document.getElementById('bar-satiety').style.width = `${state.stats.satiety}%`;
     document.getElementById('bar-mood').style.width = `${state.stats.mood}%`;
     document.getElementById('bar-alcohol').style.width = `${state.stats.alcohol}%`;
 
     document.getElementById('val-health').textContent = state.stats.health;
     document.getElementById('val-energy').textContent = state.stats.energy;
+    document.getElementById('val-satiety').textContent = state.stats.satiety;
     document.getElementById('val-mood').textContent = state.stats.mood;
     document.getElementById('val-alcohol').textContent = state.stats.alcohol;
 
+    // Статусы + болезнь
     const statusEl = document.getElementById('ui-statuses');
     statusEl.innerHTML = '';
+    if (state.illness) {
+      const illPill = document.createElement('span');
+      illPill.className = 'status-pill debuff';
+      illPill.textContent = `🤒 ${state.illness.name} (ст.${state.illness.stage}${state.illness.onSickLeave ? ' · Больничный' : ''})`;
+      statusEl.appendChild(illPill);
+    }
     state.statuses.forEach(id => {
       const st = DATA.statuses[id];
       if (!st) return;
@@ -801,6 +1149,7 @@
     document.getElementById('ui-part-name').textContent = `${b.part.name} (${b.part.price} ₽/шт)`;
     document.getElementById('ui-quota').textContent = `${b.done} / ${b.total} шт. (ост. ${b.shiftsLeft} см.)`;
     document.getElementById('ui-stash').textContent = `${state.quota.stash} шт. · Норма: ${b.dailyNorm}/см.`;
+    document.getElementById('ui-lunch-box').textContent = state.lunchContainer ? `🥡 ${state.lunchContainer.name}` : 'Нет контейнера';
     document.getElementById('ui-schedule').textContent = f.scheduleLabel;
     document.getElementById('ui-shift-type').textContent = state.phase === 'dayoff' ? 'Выходной' : (night ? 'Ночная (+25%)' : 'Дневная');
 
@@ -810,11 +1159,51 @@
     const advBtn = document.getElementById('btn-advance-time');
     actChoices.innerHTML = '';
 
-    if (state.phase === 'shift2') {
+    if (state.illness && state.illness.onSickLeave) {
+      actTitle.textContent = `🏥 Официальный больничный (${state.illness.name})`;
+      actDesc.textContent = f.payType === 'piece'
+        ? 'Ты лечишься дома. На сделке больничный не оплачивается (0 ₽), не забудь принять лекарства в Аптеке!'
+        : 'Ты лечишься дома. По ТК РФ (стаж < 5 лет) оплачивается 60% оклада. Принимай таблетки в Аптеке, чтобы быстрее закрыть больничный.';
+      if (!state.illness) {
+        advBtn.textContent = '✅ ЗАКРЫТЬ БОЛЬНИЧНЫЙ';
+      } else {
+        advBtn.textContent = '⏩ ПРОВЕСТИ ДЕНЬ НА БОЛЬНИЧНОМ';
+      }
+    } else if (state.phase === 'morning') {
+      actTitle.textContent = '⏰ Утро: подъём и сборы';
+      const lowEnergy = state.stats.energy < 40;
+      actDesc.textContent = lowEnergy
+        ? `ВНИМАНИЕ! Энергия низкая (${state.stats.energy}/100). Если попытаться встать просто так — велик риск вырубиться и проспать смену!`
+        : `Энергия в норме (${state.stats.energy}/100). Можно спокойно вставать, позавтракать и выходить на остановку.`;
+
+      const btnWake = document.createElement('button');
+      btnWake.className = 'btn primary pixel';
+      btnWake.textContent = lowEnergy ? '⏰ ПОПЫТАТЬСЯ ВСТАТЬ СРАЗУ (РИСК ПРОСПАТЬ!)' : '⏰ ВСТАТЬ ПО БУДИЛЬНИКУ И ВЫЙТИ';
+      btnWake.addEventListener('click', () => handleMorningWake('wake_normal'));
+      actChoices.appendChild(btnWake);
+
+      if (lowEnergy) {
+        const btnCoffee = document.createElement('button');
+        btnCoffee.className = 'btn ochre';
+        btnCoffee.disabled = state.stats.money < 120;
+        btnCoffee.innerHTML = `⚡ Выпить энергетик / крепкий кофе (120 ₽)<span class="choice-hint">+20 Энергия, -4 Здоровье. Гарантированно не проспишь!</span>`;
+        btnCoffee.addEventListener('click', () => handleMorningWake('wake_coffee'));
+        actChoices.appendChild(btnCoffee);
+      }
+
+      if (state.illness && !state.illness.onSickLeave) {
+        const btnSick = document.createElement('button');
+        btnSick.className = 'btn';
+        btnSick.innerHTML = `🏥 Пойти в поликлинику и взять больничный<span class="choice-hint">${f.payType === 'piece' ? 'На сделке оплата 0 ₽, но не будет прогула' : 'Оплата 60% оклада по закону, без прогула'}</span>`;
+        btnSick.addEventListener('click', () => handleMorningWake('take_sick_leave'));
+        actChoices.appendChild(btnSick);
+      }
+      advBtn.textContent = '⏩ ВСТАТЬ И ПОЙТИ НА ЗАВОД';
+    } else if (state.phase === 'shift2') {
       const mult = getPerformanceMultiplier();
       let forecast = 'Средний темп — выйдешь примерно в норму.';
-      if (mult < 0.92) forecast = 'Усталость / недосып — скорее всего сделаешь меньше нормы.';
-      else if (mult > 1.05) forecast = 'Бодрое состояние — есть шанс перевыполнить норму!';
+      if (mult < 0.90) forecast = 'Низкая продуктивность (усталость / голод / болезнь) — сделаешь меньше нормы.';
+      else if (mult > 1.05) forecast = 'Бодрое состояние и сытость — есть шанс перевыполнить норму!';
 
       actTitle.textContent = `Станок: ${b.part.name}`;
       actDesc.textContent = `Дневная норма: ${b.dailyNorm} шт.\nПрогноз смены: ${forecast}`;
@@ -828,23 +1217,23 @@
       if (state.quota.stash >= b.dailyNorm) {
         const btnSleep = document.createElement('button');
         btnSleep.className = 'btn';
-        btnSleep.innerHTML = `😴 Поспать на смене (сдать ${b.dailyNorm} шт. из заначки)<span class="choice-hint">+25 Энергия, +10 Настроение. Риск 35% попасться мастеру!</span>`;
+        btnSleep.innerHTML = `😴 Поспать на смене (сдать ${b.dailyNorm} шт. из заначки)<span class="choice-hint">+24 Энергия, +10 Настроение. Риск 35% попасться мастеру!</span>`;
         btnSleep.addEventListener('click', sleepWithStash);
         actChoices.appendChild(btnSleep);
       }
       advBtn.textContent = '⏩ ЗАКРЫТЬ СМЕНУ';
     } else if (state.phase === 'evening' && state.eveningEventChecked) {
       actTitle.textContent = 'Пора ложиться спать';
-      actDesc.textContent = 'Дела на сегодня закончены. Ложись спать, чтобы восстановить силы к завтрашнему дню (+22 Энергия, -350 ₽ на еду).';
+      actDesc.textContent = 'Поешь перед сном, если голоден, и ложись спать (+22 Энергия).';
       advBtn.textContent = '🛏 ЛЕЧЬ СПАТЬ (СЛЕД. ДЕНЬ)';
     } else if (state.phase === 'dayoff' && state.eveningEventChecked) {
       actTitle.textContent = 'Выходной подходит к концу';
-      actDesc.textContent = 'Пора ложиться спать (+34 Энергия, -350 ₽ на еду).';
+      actDesc.textContent = 'Ложись спать, чтобы набраться сил (+34 Энергия).';
       advBtn.textContent = '🛏 ЛЕЧЬ СПАТЬ (СЛЕД. ДЕНЬ)';
     } else {
       actTitle.textContent = phaseMeta.act;
       actDesc.textContent = state.phase === 'dayoff'
-        ? 'Сегодня выходной. Нажми «Промотать время», чтобы провести день.'
+        ? 'Сегодня выходной. Можно поесть, полечиться в аптеке или промотать время.'
         : 'Нажми «Промотать время» внизу, чтобы перейти к следующему этапу дня.';
       advBtn.textContent = '⏩ ПРОМОТАТЬ ВРЕМЯ';
     }
@@ -866,7 +1255,7 @@
     }).join('');
 
     const labels = {
-      health: '❤️ Здоровье', energy: '⚡ Энергия', mood: '🧠 Настроение',
+      health: '❤️ Здоровье', energy: '⚡ Энергия', satiety: '🍽️ Сытость', mood: '🧠 Настроение',
       reputation: '🏭 Репутация', skill: '🔧 Навык', alcohol: '🍺 Тяга к алкоголю'
     };
     document.getElementById('full-stats').innerHTML = Object.entries(labels).map(([k, l]) => `
@@ -912,6 +1301,12 @@
       wrap.appendChild(btn);
     });
     modal.classList.remove('hidden');
+  }
+
+  function showPayslipModal(title, htmlBody) {
+    document.getElementById('payslip-title').textContent = title;
+    document.getElementById('payslip-body').innerHTML = htmlBody;
+    document.getElementById('payslip-modal').classList.remove('hidden');
   }
 
   function renderGameOver() {
@@ -966,12 +1361,33 @@
     document.getElementById('btn-menu-about').addEventListener('click', () => {
       document.getElementById('info-modal-title').textContent = 'О игре';
       document.getElementById('info-modal-body').innerHTML =
-        '<p><strong>Симулятор заводчанина</strong><br/>Версия: 0.3.2 MVP<br/>104 детали · 74 события · Авто-сохранение</p>';
+        '<p><strong>Симулятор заводчанина</strong><br/>Версия: 0.4 MVP<br/>72 вида еды и аптеки · Больничный по ТК РФ · Полная расчётка · 200+ ситуаций на каждый этап</p>';
       infoModal.classList.remove('hidden');
     });
 
     document.getElementById('btn-info-close').addEventListener('click', () => {
       infoModal.classList.add('hidden');
+    });
+
+    // Еда и аптека
+    document.getElementById('btn-open-food').addEventListener('click', () => {
+      const defaultTab = (state.phase === 'morning' || state.phase === 'evening' || state.phase === 'dayoff') ? 'home' : 'canteen';
+      openFoodModal(defaultTab);
+    });
+    document.getElementById('btn-open-pharmacy').addEventListener('click', () => openFoodModal('medicine'));
+    document.getElementById('btn-food-close').addEventListener('click', () => {
+      document.getElementById('food-modal').classList.add('hidden');
+    });
+    document.querySelectorAll('.food-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        activeFoodCat = tab.dataset.cat;
+        renderFoodModal();
+      });
+    });
+
+    // Расчётка
+    document.getElementById('btn-payslip-close').addEventListener('click', () => {
+      document.getElementById('payslip-modal').classList.add('hidden');
     });
 
     document.getElementById('btn-advance-time').addEventListener('click', advanceTime);
