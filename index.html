@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/theme.css?v=6" />
-  <link rel="stylesheet" href="css/main.css?v=6" />
+  <link rel="stylesheet" href="css/theme.css?v=7" />
+  <link rel="stylesheet" href="css/main.css?v=7" />
 </head>
 <body>
   <div id="app" class="chassis">
@@ -24,7 +24,7 @@
       <div class="menu-hero-frame">
         <div class="menu-hero" style="background-image: url('assets/banners/factory.jpg')">
           <div class="menu-hero-overlay">
-            <div class="menu-tag pixel">VER 0.3.2 // ЗАВОД</div>
+            <div class="menu-tag pixel">VER 0.4 // ЗАВОД</div>
             <h1 class="menu-title pixel">СИМУЛЯТОР<br/>ЗАВОДЧАНИНА</h1>
             <p class="menu-sub">От ученика слесаря до начальника цеха</p>
           </div>
@@ -67,7 +67,7 @@
       </div>
       <div class="card">
         <h2 class="event-title pixel">Куда устроиться?</h2>
-        <p class="muted">График, дорога и тип оплаты напрямую влияют на сон, здоровье и заработок.</p>
+        <p class="muted">График, дорога, больничный и тип оплаты напрямую влияют на сон, здоровье и заработок.</p>
         <div id="factories-list" class="factories-list"></div>
       </div>
     </section>
@@ -89,6 +89,7 @@
         <div class="quick-stats">
           <div class="q-stat" title="Здоровье"><span>❤️</span><div class="bar"><div id="bar-health" class="fill health"></div></div><span id="val-health" class="q-val">90</span></div>
           <div class="q-stat" title="Энергия"><span>⚡</span><div class="bar"><div id="bar-energy" class="fill energy"></div></div><span id="val-energy" class="q-val">85</span></div>
+          <div class="q-stat" title="Сытость"><span>🍽️</span><div class="bar"><div id="bar-satiety" class="fill satiety"></div></div><span id="val-satiety" class="q-val">80</span></div>
           <div class="q-stat" title="Настроение"><span>🧠</span><div class="bar"><div id="bar-mood" class="fill mood"></div></div><span id="val-mood" class="q-val">75</span></div>
           <div class="q-stat" title="Алкоголь"><span>🍺</span><div class="bar"><div id="bar-alcohol" class="fill alcohol"></div></div><span id="val-alcohol" class="q-val">10</span></div>
         </div>
@@ -107,7 +108,13 @@
             </div>
           </div>
 
-          <!-- Карточка партии и заначки -->
+          <!-- Быстрые кнопки Еды и Аптеки -->
+          <div class="quick-actions-row">
+            <button id="btn-open-food" class="btn secondary pixel">🍔 ПОЕСТЬ / ЭНЕРГЕТИК</button>
+            <button id="btn-open-pharmacy" class="btn secondary pixel">💊 АПТЕКА</button>
+          </div>
+
+          <!-- Карточка партии, заначки и контейнера -->
           <div id="quota-card" class="card quota-card">
             <div class="quota-row">
               <span>🔩 ДЕТАЛЬ:</span>
@@ -120,6 +127,10 @@
             <div class="quota-row">
               <span>🤫 ЗАНАЧКА:</span>
               <strong id="ui-stash" class="mono">0 шт.</strong>
+            </div>
+            <div class="quota-row">
+              <span>🥡 ОБЕД С СОБОЙ:</span>
+              <strong id="ui-lunch-box" class="mono">Нет контейнера</strong>
             </div>
             <div class="quota-row muted mono">
               <span>График: <span id="ui-schedule">5/2</span></span>
@@ -175,6 +186,34 @@
     </section>
   </div>
 
+  <!-- МОДАЛЬНОЕ ОКНО: ЕДА, ЭНЕРГЕТИКИ И АПТЕКА -->
+  <div id="food-modal" class="modal hidden">
+    <div class="modal-content card">
+      <h2 class="event-title pixel">🍔 Еда, энергетики и аптека</h2>
+      <p id="food-modal-stats" class="muted mono"></p>
+      <div class="food-tabs">
+        <button class="food-tab active" data-cat="home">🏠 Дома</button>
+        <button class="food-tab" data-cat="canteen">🍲 Столовая</button>
+        <button class="food-tab" data-cat="street">🌯 Фастфуд</button>
+        <button class="food-tab" data-cat="energy">⚡ Энергетик</button>
+      </div>
+      <div class="food-tabs" style="grid-template-columns: 1fr;">
+        <button class="food-tab" data-cat="medicine">💊 Аптека (лечение болезней)</button>
+      </div>
+      <div id="food-list" class="food-list"></div>
+      <button id="btn-food-close" class="btn primary pixel">ЗАКРЫТЬ</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: АВАНС / ПОЛНАЯ РАСЧЁТКА -->
+  <div id="payslip-modal" class="modal hidden">
+    <div class="modal-content card">
+      <h2 id="payslip-title" class="event-title pixel"></h2>
+      <div id="payslip-body"></div>
+      <button id="btn-payslip-close" class="btn primary pixel">ПОЛУЧИТЬ НА КАРТУ</button>
+    </div>
+  </div>
+
   <!-- МОДАЛЬНОЕ ОКНО: СОБЫТИЕ С ПЕРСОНАЖЕМ -->
   <div id="event-modal" class="modal hidden">
     <div class="modal-content card event-modal-card">
@@ -212,6 +251,6 @@
     </div>
   </div>
 
-  <script src="js/main.js?v=6"></script>
+  <script src="js/main.js?v=7"></script>
 </body>
 </html>
